@@ -67,45 +67,7 @@ export function lightStudy(art,height){
   return {key,strength,shade,region:attribute('region','float')};
 }
 
-// Lift the UV-mapped figure from the relief into the actual 3D chair. The
-// front is bowed over its local seat coordinates. The lower leg hangs over
-// the apron into the water. Standard lighting receives the salon's moving
-// shadow, casts into the light camera, and appears in the planar reflection.
-export function seatedFigure(geometry,art,life){
-  const xyz=geometry.attributes.position,st=geometry.attributes.uv,ids=geometry.attributes.region;
-  const index=geometry.index.array,remap=new Map(),pos=[],coords=[],faces=[];
-  for(let i=0;i<index.length;i+=3){
-    const kind=ids.getX(index[i]);
-    if(kind<2||kind>5)continue;
-    for(let j=0;j<3;j++){
-      const k=index[i+j];
-      if(!remap.has(k)){
-        const u=st.getX(k),v=st.getY(k),x=(1200*u-689)*.00365,y=750*(1-v);
-        const knee=THREE.MathUtils.smoothstep(y,385,595);
-        const ankle=THREE.MathUtils.smoothstep(y,595,750);
-        const z=.46+.68*knee+.14*ankle+.64*(xyz.getZ(k)-.45)-x*x*.23;
-        remap.set(k,pos.length/3);
-        // Carry the crop beneath the flood and keep the glass stopper in hand.
-        const stopper=kind===5 && y>540 ? .022 : 0;
-        pos.push(x,2.94-y*.00355-ankle*.495+stopper,z);
-        coords.push(u,v);
-      }
-      faces.push(remap.get(k));
-    }
-  }
-  const g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
-  g.setAttribute('uv',new THREE.Float32BufferAttribute(coords,2));
-  g.setIndex(faces);g.computeVertexNormals();
-  const mat=new THREE.MeshStandardNodeMaterial({map:art,color:0xd9d7e1,roughness:.74,side:THREE.DoubleSide});
-  mat.positionNode=positionGeometry.add(breathOffset(life).mul(.37));
-  mat.emissiveNode=texture(art,uv()).rgb.mul(.24);
-  const figure=new THREE.Mesh(g,mat);
-  figure.name='Lamplight • painted figure';
-  figure.castShadow=figure.receiveShadow=true;
-  return figure;
-}
-// A 240-frame cycle shared by both views. Rise at the clavicle, expand
+// A 240-frame cycle for the illustration. Rise at the clavicle, expand
 // around the rib cage, keep the seat and feet pinned. The bloom bends
 // about the stem below its calyx with a smaller delayed motion at its tips.
 function breathOffset(t){

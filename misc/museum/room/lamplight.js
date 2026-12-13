@@ -2,10 +2,10 @@
 // camera-projected Blender solids are batched into a single indexed mesh.
 // The water bed is a second, regularly tessellated surface below the relief.
 import * as THREE from './vendor/three.webgpu.min.js';
-import {lightStudy,seatedFigure,livingSurface} from './lighting.js';
+import {lightStudy,livingSurface} from './lighting.js';
 const { Fn, vec2, vec3, float, uniform, texture, uv, positionGeometry, normalWorld,
-  cameraPosition, positionWorld, clamp, max, min, mix, pow, dot, normalize, length,
-  exp, sin, cos, fract, abs, smoothstep, oneMinus, If } = THREE.TSL;
+  cameraPosition, positionWorld, clamp, max, mix, pow, dot, normalize, length,
+  exp, sin, cos, fract, abs, oneMinus, If } = THREE.TSL;
 
 async function loadCarving(){
   const file=await fetch(new URL('lamplight.bin',import.meta.url));
@@ -140,8 +140,6 @@ export async function lamplight(){
   const drops=Array.from({length:4},()=>uniform(new THREE.Vector3(0,0,-20)));
   const lighting=lightStudy(art,height);
   const {material,gridMaterial}=waterAndGold(art,flow,clock,drops,breath,tilt,lighting,impact);
-  const life=uniform(0);
-  const sitter=seatedFigure(relief,art,life);
   const pool=new THREE.Mesh(new THREE.PlaneGeometry(12,7.5,240,150),gridMaterial);
   pool.position.z=-.04;
   const sculpture=new THREE.Mesh(relief,material);
@@ -189,6 +187,5 @@ export async function lamplight(){
     lighting.key.value.set(-.9,2.56,3.35);
     lighting.strength.value=.105;
   }
-  return {draw,turn,touch,reset:()=>target.set(0,0),restoreLight,moveLight,sitter,animate:t=>{life.value=t;}};
-
+  return {draw,turn,touch,reset:()=>target.set(0,0),restoreLight,moveLight};
 }
