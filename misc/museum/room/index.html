@@ -6,11 +6,12 @@
 <title>The Painted Room — Mingyang Song</title>
 <link rel="icon" type="image/png" sizes="64x64" href="../../../assets/web_icon.png">
 <link rel="apple-touch-icon" href="../../../assets/web_icon.png">
-<meta name="description" content="An interactive flooded salon inspired by Mingyang Song's illustration: five repainted photographs, carved gilded frames, broken marble columns, sunflowers, warm lamplight, and water that answers when you touch it.">
+<meta name="description" content="A Blender relief of Mingyang Song’s 2023 illustration with flowing water, plus an interactive salon with five repainted photographs, carved gilded frames, broken marble columns, sunflowers, warm lamplight, and water that answers when you touch it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <meta name="theme-color" content="#f4f0e7">
 
+<link rel="preload" as="image" type="image/webp" crossorigin href="lamplight.webp">
 <!-- Match TextureLoader's anonymous CORS mode so each preload can also be reused by the catalogue. -->
 <link rel="preload" as="image" type="image/webp" crossorigin href="paintings/grossmunster.webp">
 <link rel="preload" as="image" type="image/webp" crossorigin href="paintings/snow.webp">
@@ -117,9 +118,69 @@
     .notes{grid-template-columns:1fr;gap:14px}
     .view-label{display:grid}.rail{gap:6px}
   }
+  .exhibit{padding:clamp(22px,2.3vw,38px) 0 clamp(16px,1.7vw,28px)}
+  .switches,.views,.transport{display:flex;align-items:center}
+  .switches{justify-content:space-between;gap:12px;border-top:1px solid var(--ink);padding:4px 0}
+  .switches button{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:500 13px/1 var(--sans);color:var(--muted);background:none;border:0;min-height:40px;padding:0 12px}
+  .switches button:first-child{padding-left:0}
+  .switches button:last-child{padding-right:0}
+  .switches svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+  .switches button[aria-pressed=true]{color:var(--accent);font-weight:600}
+  .switches button:enabled:hover{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+  .switches button[hidden]{display:none}
+  .views::before{content:'';width:1px;height:14px;background:var(--line);order:1}
+  #salon-view{order:2}
+  .relief .stage{aspect-ratio:8/5}
+  .relief #status{background-image:url('lamplight.webp')}
+  .relief #gl{cursor:grab}
+  .relief #gl.drag{cursor:grabbing}
+  .relief .rail{padding:7px 0;min-height:48px}
+  .relief #label{font:13px/1.45 var(--sans);color:var(--muted)}
+  .relief .controls,.relief .view-label .micro{display:none}
+  .salon:fullscreen{display:flex;flex-direction:column;justify-content:center;align-items:center;background:#131017;--ink:#a69b91;--muted:#decfc1;--accent:#ffd3a1;color:#fff9ec}
+  .salon:fullscreen .frame{width:min(100vw,calc((100dvh - 70px)*16/9));border:0;padding:0}
+  .salon.relief:fullscreen .frame{width:min(100vw,calc((100dvh - 70px)*1.6))}
+  .salon:fullscreen .switches{width:min(96vw,1200px);border-top:0}
+  .salon:fullscreen .controls,.salon:fullscreen .rail{display:none}
+  @media(max-width:600px){
+    .switches{gap:5px}.switches button{padding:0 8px;gap:6px;font-size:12px}
+    .transport button{min-width:34px}
+    .transport span{display:none}.relief #label{font-size:12px}
+  }
+  @media(max-width:370px){.views svg{display:none}}
   @media(prefers-reduced-motion:reduce){#status{transition:none}}
+  #light-bar:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;padding:1px 0 10px;font:12px/1.4 var(--sans);color:var(--muted)}
+  #light-bar label{display:flex;align-items:center;gap:6px}
+  #light-bar input{accent-color:var(--accent);width:clamp(85px,10vw,145px);min-height:26px}
+  #restore-light{background:transparent;border:0;border-bottom:1px solid currentColor;color:var(--accent);padding:3px 0}
+  .salon.lighting #gl{cursor:crosshair}
+  .salon:fullscreen #light-bar{width:min(96vw,1200px)}
+  .salon.lighting:fullscreen.relief .frame{width:min(100vw,calc((100dvh - 104px)*1.6))}
+  .salon.lighting:fullscreen:not(.relief) .frame{width:min(100vw,calc((100dvh - 147px)*16/9))}
+  @media(max-width:960px){.transport span{display:none}.transport button{min-width:34px}}
+  @media(max-width:580px){#light-bar:not([hidden]){flex-wrap:wrap;gap:4px 10px}#guide{width:100%}}
+  @media(max-width:400px){.views svg{display:none}.views button{padding-inline:7px}}
+  .travel{display:flex;align-items:center;gap:10px;flex-shrink:0}
+  .travel button:not(.reset){font:500 13px/1 var(--sans);min-height:44px;padding:0 11px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:4px}
+  .travel button:enabled:hover,.travel button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+  .travel button[data-step]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .travel button[data-step]:active{background:var(--accent);color:var(--bg)}
+  .salon:not(.walking) [data-step],.relief #walk-toggle{display:none}
+  .salon:fullscreen:not(.relief) .rail{display:flex;width:min(96vw,1200px);min-height:52px;padding:4px 0;border:0;--line:#85796a;--bg:#131017}
+  .salon:fullscreen:not(.relief) .frame{width:min(100vw,calc((100dvh - 106px)*16/9))}
+  @media(max-width:960px){
+    .walking .view-label{display:none}.walking .rail{justify-content:center}
+    .travel{gap:6px}.travel button:not(.reset){padding:0 9px;font-size:12px}
+  }
+  @media(max-width:410px){
+    .travel button:not(.reset){padding:0 7px}
+    .travel .reset{padding-left:2px}
+    .walking .reset span{display:none}
+    .salon:not(.relief) #label{font-size:16px}
+  }
+  @media(max-width:330px){.walking .travel{gap:3px}.walking .travel button:not(.reset){padding:0 4px}}
 </style>
-<noscript><style>#status span,#gl{display:none}</style></noscript>
+<noscript><style>.switches,.rail,#status span,#gl{display:none}</style></noscript>
 </head>
 <body>
 <header class="masthead measure">
@@ -137,21 +198,42 @@
   </header>
 
   <div class="spread">
-    <section class="salon" aria-label="Interactive room">
+    <section class="salon relief" aria-label="Interactive room">
+      <div class="switches">
+        <div class="views" role="group" aria-label="View">
+          <button id="art-view" aria-pressed="true" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="1"/><path d="m2 14 5-5 4 4 3-3 4 4"/><circle cx="13" cy="7" r="1.2"/></svg>Illustration</button>
+          <button id="salon-view" aria-pressed="false" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 1 8 4.5v9L10 19l-8-4.5v-9zM2 5.5l8 4.6 8-4.6M10 10v9"/></svg>3D salon</button>
+        </div>
+        <div class="transport">
+          <button id="relight" aria-pressed="false" title="Move light" aria-label="Move light" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4"/><path d="M10 1v2M10 17v2M1 10h2M17 10h2M3.6 3.6 5 5M15 15l1.4 1.4M3.6 16.4 5 15M15 5l1.4-1.4"/></svg><span>Move light</span></button>
+          <button id="pause" aria-label="Pause animation" title="Pause animation" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4v12M13 4v12" stroke-width="2.5"/></svg><span>Pause</span></button>
+          <button id="expand" aria-label="Full screen" title="Full screen" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"/></svg><span>Full screen</span></button>
+        </div>
+      </div>
+      <div id="light-bar" hidden>
+        <span id="guide">Drag across the scene to move the light.</span>
+        <label>Height <input type="range" id="lift" min="0" max="100" value="41"></label>
+        <button id="restore-light">Restore light</button>
+      </div>
       <div class="frame">
         <div class="stage">
-          <canvas id="gl" tabindex="0" aria-label="A flooded salon with five gilded paintings, broken marble columns, sunflowers and a fringed lamp. Use arrow keys to turn, plus and minus to zoom, and 0 to reset."></canvas>
-          <div id="status" role="status"><span>Opening the room…</span></div>
+          <canvas id="gl" tabindex="0" aria-label="A flooded salon with five gilded paintings, broken marble columns, sunflowers and a fringed lamp. Use WASD to walk, arrow keys to look around, plus or minus to move closer or farther, and 0 to reset."></canvas>
+          <div id="status" role="status"><span>Opening the illustration…</span></div>
           <noscript><p class="static-note">Enable JavaScript to explore the room in 3D.</p></noscript>
         </div>
       </div>
       <div class="rail">
-        <div class="view-label"><span class="micro">In view</span><span id="label">The flooded salon</span></div>
-        <button class="reset" id="reset" disabled><span aria-hidden="true">↺</span> Reset view</button>
+        <div class="view-label"><span class="micro">In view</span><span id="label">Drag to tilt · Tap to ripple the water</span></div>
+        <div class="travel" role="group" aria-label="Camera controls">
+          <button id="walk-toggle" type="button" aria-pressed="false" aria-controls="gl" disabled>Walk</button>
+          <button id="walk-forward" type="button" data-step="1">Forward</button>
+          <button id="walk-back" type="button" data-step="-1">Back</button>
+          <button class="reset" id="reset" disabled><span aria-hidden="true">↺</span> Reset view</button>
+        </div>
       </div>
       <details class="controls">
-        <summary>Drag to look around · Tap to aim the lamp</summary>
-        <p>Drag or use the arrow keys to look around. Scroll, pinch or use + and − to step closer. Click or tap to aim the lamp. Touch the water to send a ripple across the floor.</p>
+        <summary>Walk with WASD · Drag to look around · Tap to aim the lamp</summary>
+        <p>Select Walk to enter at eye level. Hold Forward or Back, or use W and S to move and A and D to step sideways. Drag or use the arrow keys to look around. Select Walk again to return to the orbit view. Scroll, pinch or use + and − to move closer or farther. Click or tap to aim the lamp. Touch the water to send a ripple across the floor.</p>
       </details>
     </section>
 
@@ -171,8 +253,8 @@
   <section class="notes" aria-labelledby="notes-title">
     <h2 id="notes-title">Artist’s note</h2>
     <div>
-      <p>The five paintings are my own photographs, repainted by <a href="https://miya9756.github.io/Oil-Paint-Tuner/" target="_blank" rel="noopener">Oil Paint Tuner</a>. The room takes its atmosphere from <a href="https://www.pixiv.net/artworks/113329102" target="_blank" rel="noopener">my illustration, <i>2023</i></a>.</p>
-      <p class="credit">The ruin is drawn with <a href="https://threejs.org/">three.js</a> on <a href="https://www.w3.org/TR/webgpu/">WebGPU</a>, with a WebGL2 fallback. AI contributor GPT-6 Astra (via Codex) worked on scene development, geometry, and code refinement under my artistic direction.</p>
+      <p>The light and water come from <a href="https://www.pixiv.net/artworks/113329102" target="_blank" rel="noopener">my illustration, <i>2023</i></a>. The five paintings in the salon are my own photographs, repainted with <a href="https://miya9756.github.io/Oil-Paint-Tuner/" target="_blank" rel="noopener">Oil Paint Tuner</a>.</p>
+      <p class="credit">The illustration wraps a sculpted Blender relief. A custom shader carries the gold reflections through the water. Both views run in <a href="https://threejs.org/">three.js</a> on <a href="https://www.w3.org/TR/webgpu/">WebGPU</a>, with a WebGL2 fallback. AI contributor GPT-6 Astra (via Codex) worked on scene development, geometry, and code refinement under my artistic direction.</p>
     </div>
   </section>
 </main>
@@ -216,6 +298,7 @@
 // them together and keep them beside each other.
 import * as THREE from './vendor/three.webgpu.min.js';
 import {carvedFrame, dressRoom} from './details.js';
+import {lamplight} from './lamplight.js';
 import {shallowWater} from './water.js';
 import {goldLeaf, marble, oilOnLinen, walnut} from './materials.js';
 const {Fn, vec2, vec3, vec4, float, uniform, texture, uv, positionWorld, cameraPosition,
@@ -310,7 +393,7 @@ const MOON_COL=0xb5b3df;
 // on the ripples and stops the floor going black wherever the beam is not.
 const LANTERNS=[[-2.35,0.66,-1.75, 26], [ 6.15,0.60,-5.60, 20]];
 const LANT_COL=0xffb877;
-// THE LAMP IS AIMED, NOT CARRIED, and that is the interaction. A lamp you drag around the floor
+// The default gesture aims the lamp. Move light also changes its position. A lamp on the floor
 // has to hang low to light anything, which makes its beam short and its cone a puddle; a lamp that
 // hangs where a gallery would hang it and SWINGS to where you point throws its beam right across
 // the room -- which is the only reason there is anything for the volumetric pass to integrate. So
@@ -359,7 +442,8 @@ const LD_BIAS=0.06;         // in metres. Below ~0.03 the shafts acquire self-sh
 // ---------------------------------------------------------------------------------------------
 // Renderer. WebGPU where there is one, and three's own WebGL2 backend where there is not -- the
 // fallback is automatic and silent, which is why the page says out loud which one it got.
-const renderer=new THREE.WebGPURenderer({canvas, antialias:true, alpha:false});
+const forceWebGL=new URLSearchParams(location.search).get('backend')==='webgl2';
+const renderer=new THREE.WebGPURenderer({canvas, antialias:true, alpha:false, forceWebGL});
 renderer.setClearColor(0x000000, 1);
 // ACES rather than the neutral mapper: this room is one hot lamp in a lot of near-black, which is
 // precisely the case a filmic shoulder is for. Without it the pool of light on the water clips to
@@ -1029,9 +1113,11 @@ volMat.colorNode=Fn(()=>{
 // lamp's position alone -- and the lamp drifts slowly, so re-rendering the room from it every frame
 // would be spending a whole pass on a picture that had not changed. A centimetre is well under what
 // the beam's soft edge can show.
+let lastFlowerBake=-1;
 let lastBake=new THREE.Vector3(1e9,0,0), lastBakeTarget=new THREE.Vector3(1e9,0,0);
 function bakeLightDepth(){
-  if(lamp.position.distanceTo(lastBake)<0.01 && lamp.target.position.distanceTo(lastBakeTarget)<0.025) return;
+  if(lamp.position.distanceTo(lastBake)<0.01 && lamp.target.position.distanceTo(lastBakeTarget)<0.025 && lastFlowerBake===dressing.shadowPose) return;
+  lastFlowerBake=dressing.shadowPose;
   lastBake.copy(lamp.position);
   lastBakeTarget.copy(lamp.target.position);
   lightCam.position.copy(lamp.position);
@@ -1053,14 +1139,8 @@ function bakeLightDepth(){
 }
 
 // ---------------------------------------------------------------------------------------------
-// THE CAMERA. Orbit on an arc of standing room in front of the bay -- the same choice, for the same
-// reason, that projects/spdef/points.html makes: one subject, and a vocabulary (turn, step closer,
-// and nothing else) that a finger can reach all of. A fly camera would need WASD and would let the
-// visitor walk out through a wall.
-//
-// The limits are what keep it a room rather than a model of one. Yaw stops before the arc reaches
-// the side walls; pitch stops before the eye goes under the water, which is the one bound that is
-// not taste -- below the surface the reflection is nonsense and the volume box is behind you.
+// The overview orbits a fixed target. Walk keeps a separate eye-level camera pose
+// so the visitor can return to the same angle and distance after exploring.
 const TARGET=new THREE.Vector3(0, 2.15, -3.4);
 const HOME={yaw:-0.035, pitch:0.12, dist:8.2};
 const YAW_LIM=55*Math.PI/180, PITCH_LO=-9*Math.PI/180, PITCH_HI=30*Math.PI/180;
@@ -1091,8 +1171,238 @@ function placeCamera(){
 }
 placeCamera();
 
-function resetView(){ cam={...HOME}; touched=false; placeCamera(); resetBtn.disabled=true; nudge(); }
+const panel=document.querySelector('.salon');
+const artBtn=document.getElementById('art-view'),salonBtn=document.getElementById('salon-view');
+const pauseBtn=document.getElementById('pause'),expandBtn=document.getElementById('expand');
+const salonAlt=canvas.getAttribute('aria-label');
+const artAlt='A silver-haired figure in a rose velvet chair among sunflowers, lamplight and flowing water. Drag or use the arrow keys to tilt. Tap or press Space for ripples. Press 0 to reset.';
+let artView=false,artwork=null,paused=false,needsFrame=true;
+const startInSalon=new URLSearchParams(location.search).get('view')==='salon';
+const lightBtn=document.getElementById('relight'),lift=document.getElementById('lift');
+const lightBar=document.getElementById('light-bar'),guide=document.getElementById('guide');
+let movingLight=false,lampX=0,lampY=0,elapsed=0,rippleUntil=0;
+function moveSource(x,y){
+  lampX=THREE.MathUtils.clamp(x,-1,1);
+  lampY=THREE.MathUtils.clamp(y,-1,1);
+  const h=Number(lift.value)/100;
+  if(artView)artwork.moveLight(lampX,lampY,h);
+  else{
+    lamp.position.set(lampX*4.2,3.05+4*h,-1.0-lampY*3.0);
+    fitting.position.copy(lamp.position);
+    rod.position.copy(lamp.position);rod.position.y=(ROOM_H+lamp.position.y)*.5;
+    rod.scale.y=(ROOM_H-lamp.position.y)/(ROOM_H-LAMP_Y);
+  }
+  resetBtn.disabled=false;
+  nudge();
+}
+function lightMode(value){
+  movingLight=value;
+  if(artView)labelEl.textContent=value?'Arrow keys move the light · 0 resets the view':'Drag to tilt · Tap to ripple the water';
+  lightBar.hidden=!value;
+  lightBtn.setAttribute('aria-pressed',String(value));
+  panel.classList.toggle('lighting',value);
+  guide.textContent=artView?'Drag over the illustration to move the light.':'Drag left or right and toward the back of the salon.';
+}
+function restoreLight(){
+  lift.value=artView?'41':'58';
+  lampX=artView?-.15:LAMP_XZ[0]/4.2;
+  lampY=artView ? .7 : -(LAMP_XZ[1]+1)/3;
+  if(artwork)artwork.restoreLight();
+  lamp.position.set(LAMP_XZ[0],LAMP_Y,LAMP_XZ[1]);
+  fitting.position.copy(lamp.position);
+  rod.position.set(LAMP_XZ[0],(ROOM_H+LAMP_Y)/2,LAMP_XZ[1]);
+  rod.scale.y=1;aim.copy(HOME_AIM);aimShown.copy(HOME_AIM);
+  nudge();
+}
+lightBtn.addEventListener('click',()=>{
+  lightMode(!movingLight);
+  if(movingLight) moveSource(lampX,lampY);
+  canvas.focus({preventScroll:true});
+});
+lift.addEventListener('input',()=>moveSource(lampX,lampY));
+document.getElementById('restore-light').addEventListener('click',()=>{restoreLight();lightMode(false);});
+function setPaused(value){
+  paused=value;
+  pauseBtn.querySelector('path').setAttribute('d',paused?'M6 4 15 10 6 16Z':'M7 4v12M13 4v12');
+  pauseBtn.querySelector('span').textContent=paused?'Play':'Pause';
+  pauseBtn.title=paused?'Play animation':'Pause animation';
+  pauseBtn.setAttribute('aria-label',pauseBtn.title);
+  nudge();
+}
+pauseBtn.addEventListener('click',()=>setPaused(!paused));
+expandBtn.hidden=!document.fullscreenEnabled;
+expandBtn.addEventListener('click',async()=>{
+  try{if(document.fullscreenElement) await document.exitFullscreen();else await panel.requestFullscreen();}
+  catch(err){console.warn('Full screen unavailable',err);}
+});
+document.addEventListener('fullscreenchange',()=>{
+  expandBtn.title=document.fullscreenElement?'Exit full screen':'Full screen';
+  expandBtn.setAttribute('aria-label',expandBtn.title);
+  expandBtn.querySelector('span').textContent=expandBtn.title;
+  resize();
+});
+function selectView(useArt){
+  artView=!!(useArt&&artwork);
+  panel.classList.toggle('relief',artView);
+  drag=null; pinch=null; canvas.classList.remove('drag');
+  artBtn.setAttribute('aria-pressed',String(artView));
+  salonBtn.setAttribute('aria-pressed',String(!artView));
+  lightBtn.disabled=false;
+  canvas.setAttribute('aria-label',artView?artAlt:salonAlt);
+  if(walking) setWalking(false);
+  paintLabel(null);
+  labelEl.textContent=artView?'Drag to tilt · Tap to ripple the water':'The flooded salon';
+  renderer.toneMapping=artView?THREE.NoToneMapping:THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=artView?1:1.15;
+  resetView();
+  resize();
+}
+artBtn.addEventListener('click',()=>selectView(true));
+// Keep the poster in place during the first expensive shader compilation.
+let firstSalon=!startInSalon, switching=false;
+salonBtn.addEventListener('click',()=>{
+  if(!firstSalon){selectView(false);return;}
+  firstSalon=false;switching=true;
+  selectView(false);
+  say('Lighting the salon…');
+  // Give the browser a paint before the first full shadow and reflection passes.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    switching=false;
+    frame();
+    requestAnimationFrame(()=>statusEl.classList.add('gone'));
+  }));
+});
+function resetView(){
+  lightMode(false);restoreLight();
+  if(artView){artwork.reset();resetBtn.disabled=true;nudge();return;}
+  if(walking) setWalking(false);
+  cam={...HOME}; touched=false; placeCamera(); resetBtn.disabled=true; nudge(); }
 resetBtn.addEventListener('click',()=>{resetView();canvas.focus();});
+
+// WALK. Movement is horizontal, even when looking straight down at a reflection.
+// The visitor has a radius and walks in substeps shorter than the thinnest barrier.
+const walkBtn=document.getElementById('walk-toggle');
+const walkKeys=new Set(), walks=new Map();
+let walking=false, heading=0, elevation=0, frameBounds=null;
+const bodies=[
+  ...COLUMNS.map(([x,z,r])=>[x,z,r*1.10]),
+  ...LANTERNS.map(([x,y,z])=>[x,z,0.14]),
+  [0.63,-3.21,1.05],          // chair and bowed legs
+  [-1.4,-3.3,0.43],           // standard lamp
+  [3.02,-3.24,0.62],          // vase and branching foliage
+  [4.46,-2.76,0.76]           // tea table
+];
+const drums=FALLEN.map(([x,y,z,rx,ry,rz,r,l])=>{
+  const end=new THREE.Vector3(0,l,0).applyEuler(new THREE.Euler(rx,ry,rz));
+  return [x,z,end.x,end.z,r*1.1];
+});
+function walkable(x,z){
+  // Stop in front of the ruined rear wall and inside the enclosure.
+  if(Math.abs(x)>8.6 || z< -6.35 || z>ROOM_D[1]-0.46) return false;
+  const radius=0.26;
+  for(const [cx,cz,r] of bodies){
+    if((x-cx)**2+(z-cz)**2<(r+radius)**2) return false;
+  }
+  for(const [cx,cz,dx,dz,r] of drums){
+    const u=THREE.MathUtils.clamp(((x-cx)*dx+(z-cz)*dz)/(dx*dx+dz*dz),0,1);
+    if((x-cx-u*dx)**2+(z-cz-u*dz)**2<(r+radius)**2) return false;
+  }
+  // Include the full tilted timber and gilded crest of each painting.
+  if(!frameBounds) frameBounds=works.map(w=>new THREE.Box3().setFromObject(w.mesh.parent).expandByScalar(radius));
+  return !frameBounds.some(b=>x>=b.min.x&&x<=b.max.x&&z>=b.min.z&&z<=b.max.z);
+}
+function lookAround(dx,dy){
+  heading+=dx;
+  elevation=THREE.MathUtils.clamp(elevation+dy,-1.35,1.22);
+  camera.rotation.set(elevation,heading,0,'YXZ');
+  camera.updateMatrixWorld();
+  nudge();
+}
+function walkBy(forward,side=0){
+  const p=camera.position, c=Math.cos(heading), s=Math.sin(heading);
+  const count=Math.ceil(Math.hypot(forward,side)/0.05);
+  if(!count) return;
+  const dx=(side*c-forward*s)/count, dz=(-forward*c-side*s)/count;
+  // Resolve each axis separately to slide along a frame or around a column.
+  for(let i=0;i<count;i++){
+    if(walkable(p.x+dx,p.z)) p.x+=dx;
+    if(walkable(p.x,p.z+dz)) p.z+=dz;
+  }
+  camera.updateMatrixWorld();
+  nudge();
+}
+function stopWalking(){
+  walkKeys.clear(); walks.clear();
+}
+function setWalking(value){
+  stopWalking();
+  walking=value;
+  panel.classList.toggle('walking',walking);
+  walkBtn.setAttribute('aria-pressed',String(walking));
+  resetBtn.disabled=!walking&&!touched;
+  if(walking){
+    // At the opening angle the clear aisle lies just right of the fallen frame.
+    const p=camera.position;
+    if(touched&&walkable(p.x,p.z)){
+      heading=cam.yaw; elevation=-cam.pitch;
+    }else{
+      p.set(0.72,0,4.32); heading=0; elevation=-0.025;
+    }
+    p.y=FLOOR_Y+1.8;
+    lookAround(0,0);
+  }else{
+    placeCamera();
+    nudge();
+  }
+}
+walkBtn.addEventListener('click',()=>{
+  setWalking(!walking);
+  canvas.focus({preventScroll:true});
+});
+function advanceWalk(dt){
+  let forward=Number(walkKeys.has('w'))-Number(walkKeys.has('s'));
+  const side=Number(walkKeys.has('d'))-Number(walkKeys.has('a'));
+  for(const amount of walks.values()) forward+=amount;
+  forward=Math.sign(forward);
+  const length=Math.hypot(forward,side);
+  if(length){
+    const speed=1.9*dt/length;
+    walkBy(forward*speed,side*speed);
+  }
+}
+panel.addEventListener('keydown',ev=>{
+  if(artView||walkBtn.disabled||ev.metaKey||ev.ctrlKey||ev.altKey) return;
+  const k=ev.key.toLowerCase();
+  if(!['w','a','s','d'].includes(k)) return;
+  ev.preventDefault();
+  if(ev.repeat) return;
+  if(!walking) setWalking(true);
+  canvas.focus({preventScroll:true});
+  walkKeys.add(k);
+  // A quick tap between animation frames still moves the eye.
+  walkBy(k==='w'?0.08:k==='s'?-0.08:0,k==='d'?0.08:k==='a'?-0.08:0);
+});
+window.addEventListener('keyup',ev=>walkKeys.delete(ev.key.toLowerCase()));
+window.addEventListener('blur',stopWalking);
+document.addEventListener('visibilitychange',stopWalking);
+panel.addEventListener('focusout',ev=>{
+  if(!panel.contains(ev.relatedTarget)) stopWalking();
+});
+for(const button of panel.querySelectorAll('[data-step]')){
+  const step=Number(button.dataset.step);
+  button.addEventListener('pointerdown',ev=>{
+    if(!walking||ev.button!==0) return;
+    ev.preventDefault();
+    button.setPointerCapture(ev.pointerId);
+    walks.set(ev.pointerId,step);
+    walkBy(step*0.13);
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture']){
+    button.addEventListener(type,ev=>walks.delete(ev.pointerId));
+  }
+  button.addEventListener('contextmenu',ev=>ev.preventDefault());
+  button.addEventListener('click',ev=>{if(walking&&!ev.detail) walkBy(step*0.32);});
+}
 
 // ---------------------------------------------------------------------------------------------
 // Pointer. Drag turns; a press that does not travel is a click and aims the lamp. The travel is
@@ -1111,12 +1421,18 @@ function pointerNDC(ev){
 // Everything the beam can land on. The water first, because it is the one that also answers.
 let pickList=[];
 function serve(ev){
+  if(artView){
+    const p=pointerNDC(ev);
+
+    artwork.touch((p.x+1)*600,(1-p.y)*375); nudge(); return;
+  }
   ray.setFromCamera(pointerNDC(ev), camera);
   const hits=ray.intersectObjects(pickList,true);
   if(!hits.length) return;
   const p=hits[0].point;
   aim.copy(p);
-  if(hits[0].object===water) splash(p.x,p.z);
+  if(hits[0].object===water){splash(p.x,p.z); rippleUntil=performance.now()+4500;}
+  resetBtn.disabled=false;nudge();
 }
 // A ring leaves the point that was touched. In sim uv, since that is the grid's own frame.
 function splash(x,z,amp){
@@ -1126,6 +1442,11 @@ function splash(x,z,amp){
 canvas.addEventListener('pointerdown',ev=>{
   canvas.setPointerCapture(ev.pointerId);
   canvas.classList.add('drag','quiet'); canvas.focus({preventScroll:true});
+  if(movingLight){
+    const loc=pointerNDC(ev);
+    drag={id:ev.pointerId,far:Infinity};
+    moveSource(loc.x,loc.y); return;
+  }
   if(drag&&ev.isPrimary===false){ pinch={id:ev.pointerId, x:ev.clientX, y:ev.clientY}; return; }
   drag={id:ev.pointerId, x:ev.clientX, y:ev.clientY, x0:ev.clientX, y0:ev.clientY, far:0};
 });
@@ -1133,16 +1454,27 @@ canvas.addEventListener('pointermove',ev=>{
   if(drag) nudge();
   if(pinch&&ev.pointerId===pinch.id){ pinch.x=ev.clientX; pinch.y=ev.clientY; return; }
   if(!drag||ev.pointerId!==drag.id) return;
+  if(movingLight){const loc=pointerNDC(ev);moveSource(loc.x,loc.y);return;}
+  if(pinch&&artView){drag.far=Infinity;return;}
   if(pinch){
     // Two fingers: the gap between them is the distance. Also disqualifies the press as a click.
     const d=Math.hypot(ev.clientX-pinch.x, ev.clientY-pinch.y);
-    if(drag.gap) { cam.dist*=drag.gap/Math.max(d,1); placeCamera(); touched=true; resetBtn.disabled=false; }
+    if(drag.gap&&walking) walkBy(THREE.MathUtils.clamp((d-drag.gap)*0.013,-0.5,0.5));
+    else if(drag.gap) { cam.dist*=drag.gap/Math.max(d,1); placeCamera(); touched=true; resetBtn.disabled=false; }
     drag.gap=d; drag.far=Infinity;
     drag.x=ev.clientX; drag.y=ev.clientY; return;
   }
   const dx=ev.clientX-drag.x, dy=ev.clientY-drag.y;
   drag.x=ev.clientX; drag.y=ev.clientY;
   drag.far=Math.max(drag.far, Math.hypot(ev.clientX-drag.x0, ev.clientY-drag.y0));
+  if(artView){
+    artwork.turn(dx/canvas.clientWidth*.42,-dy/canvas.clientHeight*.35);
+    resetBtn.disabled=false;return;
+  }
+  if(walking){
+    const scale=2.8/Math.max(300,canvas.clientWidth);
+    lookAround(-dx*scale,-dy*scale); return;
+  }
   cam.yaw-=dx*0.0044; cam.pitch+=dy*0.0034;
   placeCamera(); touched=true; resetBtn.disabled=false;
 });
@@ -1155,7 +1487,12 @@ function endPointer(ev){
 canvas.addEventListener('pointerup',endPointer);
 canvas.addEventListener('pointercancel',endPointer);
 canvas.addEventListener('wheel',ev=>{
+  if(artView)return;
   ev.preventDefault();
+  if(walking){
+    const pixels=ev.deltaY*(ev.deltaMode===1?16:ev.deltaMode===2?canvas.clientHeight:1);
+    walkBy(THREE.MathUtils.clamp(-pixels*0.004,-0.65,0.65));return;
+  }
   cam.dist*=Math.exp(ev.deltaY*0.0012); placeCamera(); touched=true; resetBtn.disabled=false;
 },{passive:false});
 // Android's long-press menu, which the CSS suppression does not cover. Same handler as next door.
@@ -1164,6 +1501,28 @@ canvas.addEventListener('blur',()=>canvas.classList.remove('quiet'));
 canvas.addEventListener('keydown',ev=>{
   const k=ev.key; let hit=true;
   const s=ev.shiftKey?0.5:1;
+  if(movingLight&&k.startsWith('Arrow')){
+    const x=k==='ArrowLeft'?-1:k==='ArrowRight'?1:0;
+    const y=k==='ArrowDown'?-1:k==='ArrowUp'?1:0;
+    moveSource(lampX+x*.065*s,lampY+y*.065*s);ev.preventDefault();return;
+  }
+  if(artView){
+    const angles={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,.02],ArrowDown:[0,-.02]};
+    if(Object.hasOwn(angles,k)){artwork.turn(...angles[k]);resetBtn.disabled=false;}
+    else if(k===' '||k==='Enter'){artwork.touch(570,704);}
+    else if(k==='Home'||k==='0')resetView();
+    else return;
+    canvas.classList.remove('quiet');ev.preventDefault();nudge();return;
+  }
+  if(walking){
+    if(k==='ArrowLeft'||k==='ArrowRight') lookAround((k==='ArrowLeft'?1:-1)*0.075*s,0);
+    else if(k==='ArrowUp'||k==='ArrowDown') lookAround(0,(k==='ArrowUp'?1:-1)*0.055*s);
+    else if(k==='+'||k==='=') walkBy(0.32*s);
+    else if(k==='-'||k==='_') walkBy(-0.32*s);
+    else if(k==='0'||k==='Home') resetView();
+    else return;
+    ev.preventDefault();canvas.classList.remove('quiet');return;
+  }
   if(k==='ArrowLeft') cam.yaw+=0.06*s;
   else if(k==='ArrowRight') cam.yaw-=0.06*s;
   else if(k==='ArrowUp') cam.pitch+=0.045*s;
@@ -1242,6 +1601,7 @@ async function boot(){
     sky.dispose(); pm.dispose();
   }
 
+  const opening=lamplight().catch(err=>{ console.error('Illustration unavailable',err);return null; });
   try{ await Promise.all(WORKS.map(hangWork)); }
   catch(e){ say('The room is built, but its paintings did not load.<br>'+
                 'Reloading usually fixes it.',true); throw e; }
@@ -1256,10 +1616,21 @@ async function boot(){
   // as a texture rather than as something that happened.
   splash(-2.2, -1.4, DROP_A*0.7);
 
+  artwork=await opening;
+  if(artwork){
+    dressing.chair.add(artwork.sitter);
+    pickList.push(artwork.sitter);
+  }
+  artBtn.disabled=!artwork;
+  pauseBtn.disabled=false;
+  walkBtn.disabled=false;
+  salonBtn.disabled=false;
+  setPaused(reduced.matches);
+  selectView(!startInSalon);
   backendEl.hidden=false;
   backendEl.textContent=isWebGPU ? 'Rendered with WebGPU' : 'Rendered with WebGL2';
   statusEl.classList.add('gone');
-  setTimeout(()=>{statusEl.hidden=true;}, 600);
+  setTimeout(()=>{if(statusEl.classList.contains("gone"))statusEl.hidden=true;}, 600);
   resetBtn.disabled=true;
 
   resize();
@@ -1286,7 +1657,8 @@ let qi=0;
 function resize(){
   const r=stage.getBoundingClientRect();
   const cap=Math.sqrt(2600000/Math.max(r.width*r.height,1));
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1, 2, cap)*QUALITY[qi]);
+  const ratio=artView?Math.max(devicePixelRatio||1,Math.min(1.75,1200/r.width)):devicePixelRatio||1;
+  renderer.setPixelRatio(Math.min(ratio,2,cap)*(artView?1:QUALITY[qi]));
   renderer.setSize(r.width, r.height, false);
   camera.aspect=r.width/Math.max(r.height,1);
   camera.updateProjectionMatrix();
@@ -1319,32 +1691,40 @@ const DRIP_MIN=3.4, DRIP_MAX=7.0;
 // happens, which is how it shipped the first time. The opening seconds are needed -- the textures
 // land, the first ripple crosses, and the resolution ladder wants a few frames to judge.
 let t0=performance.now()/1000, tPrev=0, nextDrip=DRIP_MIN, busy=false, settleUntil=9;
-function nudge(){ settleUntil=performance.now()/1000-t0+6; }   // "something happened; keep drawing"
+function nudge(){ needsFrame=true; settleUntil=performance.now()/1000-t0+6; }   // "something happened; keep drawing"
 ['pointerdown','wheel','keydown'].forEach(k=>canvas.addEventListener(k,nudge,{passive:true}));
 
 function frame(){
-  if(busy || printView.open) return;                       // a slow adapter must not queue frames behind itself
+  if(busy || switching || printView.open || document.hidden) return;                       // a slow adapter must not queue frames behind itself
   // TWO DIFFERENT DELTAS, and sharing one variable made the quality ladder dead code. `raw` is how
   // long the last frame actually took, which is what adaptQuality has to see; `dt` is what the
   // simulation is allowed to advance by, clamped so that a hitch or a backgrounded tab cannot
   // integrate the water forward half a second in one step and blow it up. The clamp was 0.05 and
   // the slow threshold 0.055, so the condition was unreachable.
   const t=performance.now()/1000-t0, raw=t-tPrev, dt=Math.min(raw,0.05); tPrev=t;
-  const still=reduced.matches;
+  const still=paused;
+  if(!paused)elapsed+=dt;
+  if(artView){
+    if(paused&&!needsFrame)return;
+    needsFrame=artwork.draw(renderer,dt,reduced.matches&&paused,paused);return;
+  }
+  if(walking) advanceWalk(Math.min(raw,0.1));
   if(still && t>settleUntil) return;     // nothing is moving and nobody is asking
   busy=true;
   try{
-    uTime.value=t;
-    uSwell.value=still?0:SWELL;
+    if(artwork)artwork.animate(elapsed);
+    dressing.animate(elapsed);
+    uTime.value=elapsed;
+    uSwell.value=still&&reduced.matches?0:SWELL;
 
-    if(!still && t>nextDrip){            // the room leaks, gently
-      nextDrip=t+DRIP_MIN+Math.random()*(DRIP_MAX-DRIP_MIN);
+    if(!still && elapsed>nextDrip){            // the room leaks, gently
+      nextDrip=elapsed+DRIP_MIN+Math.random()*(DRIP_MAX-DRIP_MIN);
       splash((Math.random()*2-1)*8.5, ROOM_D[0]+1.5+Math.random()*10, DROP_A*0.3);
     }
 
     // The beam eases to where it was sent, and breathes around it.
     aimShown.lerp(aim, 1-Math.exp(-AIM_S*dt));
-    const w=still?0:WANDER, k=t*WANDER_S*6.2832;
+    const w=still&&reduced.matches?0:WANDER, k=elapsed*WANDER_S*6.2832;
     lamp.target.position.set(aimShown.x+Math.sin(k)*w,
                              aimShown.y+Math.sin(k*1.37+1.1)*w*0.6,
                              aimShown.z+Math.cos(k*0.83+2.3)*w);
@@ -1357,7 +1737,7 @@ function frame(){
     uLampPos.value.copy(lamp.position);
 
     adaptQuality(raw);
-    stepWater();
+    if(!paused || performance.now()<rippleUntil) stepWater();
     bakeLightDepth();
     renderCaustics(renderer);
     paintLabel(nearestWork());
@@ -1366,7 +1746,7 @@ function frame(){
 }
 // A change of preference mid-visit must start the loop again, or a visitor who turns reduced motion
 // off sits looking at a frozen room.
-reduced.addEventListener('change',()=>{nudge();});
+reduced.addEventListener('change',()=>setPaused(reduced.matches));
 
 boot();
 </script>

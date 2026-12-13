@@ -68,8 +68,7 @@ def main():
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     src = (ROOT / 'misc/museum/room/index.html').read_text()
-    if not args.webgpu:
-        src = src.replace('antialias:true, alpha:false}', 'antialias:true, alpha:false, forceWebGL:true}')
+    query = '?view=salon' + ('' if args.webgpu else '&backend=webgl2')
     # Draw on demand so a slow software adapter cannot bury browser commands under rAF.
     src = src.replace('renderer.setAnimationLoop(frame);', EXPOSE)
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
@@ -90,8 +89,8 @@ def main():
                     errors.append(message.text)
             page.on('console', console)
             page.route('https://**/*', lambda route: route.fulfill(body='', content_type='text/css'))
-            page.route('**/misc/museum/room/', lambda route: route.fulfill(body=src, content_type='text/html'))
-            page.goto('http://127.0.0.1:%d/misc/museum/room/' % server.server_port, wait_until='domcontentloaded')
+            page.route('**/misc/museum/room/*view=salon*', lambda route: route.fulfill(body=src, content_type='text/html'))
+            page.goto('http://127.0.0.1:%d/misc/museum/room/' % server.server_port + query, wait_until='domcontentloaded')
             page.wait_for_function('window.roomWater')
             print('Ready:', page.locator('#backend').inner_text(), flush=True)
             assert page.evaluate('!!roomWater.renderer.backend.isWebGPUBackend') == args.webgpu

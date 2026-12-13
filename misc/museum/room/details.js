@@ -268,6 +268,67 @@ export function pleatedShade(){
   return g;
 }
 
+// Keep the heavy petals and seed discs rigid, with two material batches per head.
+// Only the shared green buffer bends. It carries the same pose into ray picking,
+// reflections, the shadow map and the lamp's distance pass.
+function sunflowerMotion(stalks,blooms,scene,chair){
+  const [greenery]=stalks.finish().children;
+  greenery.name='Sunflower stems and leaves';
+  scene.add(greenery);
+  const g=greenery.geometry, {position,normal}=g.attributes;
+  const rest=position.clone(), norm=normal.clone();
+  position.setUsage(THREE.DynamicDrawUsage);
+  normal.setUsage(THREE.DynamicDrawUsage);
+  g.boundingSphere.radius+=0.20;  // include deflection and flutter at the tips
+  const v=new THREE.Vector3(), n=new THREE.Vector3(), turn=new THREE.Euler();
+  const q=new THREE.Quaternion();
+  let phase=0;
+
+  function animate(seconds){
+    const t=(seconds%10)*Math.PI/5;
+    if(t===phase) return;
+    phase=t;
+    // Integer harmonics meet in both position and velocity at ten seconds.
+    // Subtract the starting pose so zero always recovers the original sculpture.
+    const wave=(k,lag)=>Math.sin(k*t+lag)-Math.sin(lag);
+    for(const {head,origin,stem,leaves,lag} of blooms){
+      const h=origin.y-0.72;
+      const dx=h*(0.014*wave(1,lag)+0.005*wave(3,2*lag));
+      const dz=h*(0.007*wave(2,lag-0.35)+0.003*wave(3,lag));
+      // Quadratic bending keeps the stalk clamped through the vase neck.
+      // Normals follow the inverse transpose of that same shear.
+      for(let i=stem.first;i<stem.end;i++){
+        v.fromBufferAttribute(rest,i);
+        n.fromBufferAttribute(norm,i);
+        const u=Math.max(0,(v.y-0.72)/h);
+        position.setXYZ(i,v.x+dx*u*u,v.y,v.z+dz*u*u);
+        n.y-=2*u*(dx*n.x+dz*n.z)/h;
+        n.normalize();
+        normal.setXYZ(i,n.x,n.y,n.z);
+      }
+      for(const {join,first,end,offset} of leaves){
+        const u=(join.y-0.72)/h;
+        const flutter=wave(3,lag+offset)*0.036+wave(5,offset)*0.012;
+        q.setFromEuler(turn.set(2*u*dz/h+flutter,0.45*flutter,
+          -2*u*dx/h+0.038*wave(2,lag+offset)));
+        for(let i=first;i<end;i++){
+          v.fromBufferAttribute(rest,i).sub(join).applyQuaternion(q).add(join);
+          position.setXYZ(i,v.x+dx*u*u,v.y,v.z+dz*u*u);
+          n.fromBufferAttribute(norm,i).applyQuaternion(q);
+          normal.setXYZ(i,n.x,n.y,n.z);
+        }
+      }
+      head.position.copy(origin);
+      head.position.x+=dx;
+      head.position.z+=dz;
+      head.rotation.set(2*dz/h+0.063*wave(2,lag-0.5),
+        0.095*wave(1,lag+0.17)+0.028*wave(3,lag),-2*dx/h+0.020*wave(2,lag));
+    }
+    position.needsUpdate=normal.needsUpdate=true;
+  }
+  return {chair,glows:[],animate,get shadowPose(){return Math.floor(phase*40/Math.PI);}};
+}
+
 export function dressRoom({scene,stoneMat,frameMat:gold,woodMat:wood,floorY}){
   const c=new Carving();
   const bronze=bronzeHardware();
@@ -275,6 +336,19 @@ export function dressRoom({scene,stoneMat,frameMat:gold,woodMat:wood,floorY}){
   const green=new THREE.MeshStandardNodeMaterial({color:0x354537,roughness:0.77});
   const petal=new THREE.MeshStandardNodeMaterial({color:0xd8a348,roughness:0.84});
   const seeds=new THREE.MeshStandardNodeMaterial({color:0x38231c,roughness:0.95});
+  // Veins travel in flower-local space as each head turns. A pale
+  // counterlight keeps the leaf edges visible in the violet shadows.
+  const {positionLocal,normalView,abs,pow,smoothstep,mix,vec3,mx_noise_float}=THREE.TSL;
+  const grain=mx_noise_float(positionLocal.mul(75));
+  const veins=smoothstep(.31,.86,grain);
+  const leafRim=pow(abs(normalView.z).oneMinus(),2.6);
+  const outer=smoothstep(.14,.37,positionLocal.xy.length());
+  petal.colorNode=mix(vec3(.43,.155,.038),vec3(1,.69,.31),outer).mul(veins.mul(.22).add(.91));
+  petal.emissiveNode=vec3(.2,.083,.024).mul(leafRim.mul(1.1).add(.14));
+  petal.roughnessNode=veins.mul(.22).add(.39);
+  green.colorNode=mix(vec3(.016,.032,.029),vec3(.097,.156,.106),veins);
+  green.emissiveNode=vec3(.084,.073,.051).mul(leafRim.add(.12));
+  seeds.colorNode=mix(vec3(.028,.012,.017),vec3(.19,.073,.033),veins);
   const glaze=new THREE.MeshPhysicalNodeMaterial({color:0xc8b9a1,roughness:0.69,clearcoat:0.82,clearcoatRoughness:0.24});
   const paper=new THREE.MeshStandardNodeMaterial({color:0xb4a38c,roughness:0.96});
 
@@ -349,7 +423,7 @@ export function dressRoom({scene,stoneMat,frameMat:gold,woodMat:wood,floorY}){
     }
   }
 
-  // An empty salon chair, slightly off-axis beneath the paintings: plum velvet,
+  // A salon chair, slightly off-axis beneath the paintings: plum velvet,
   // tufted buttons, bowed gilt legs and a carved crown echo the illustrated room.
   const chair=new THREE.Group(),cc=new Carving();
   const cushion=new THREE.SphereGeometry(1,48,24);
@@ -393,31 +467,48 @@ export function dressRoom({scene,stoneMat,frameMat:gold,woodMat:wood,floorY}){
   // Sunflowers lean into the light on the right: two irregular petal courses,
   // raised seed heads and broad green leaves, with all faces modelled.
   const vaseX=3.02,vaseZ=-3.24;
+  const stalks=new Carving(),blooms=[];
+  let vertex=0;
+  function addGreen(shape,...args){
+    const first=vertex;
+    stalks.add(shape,green,...args);
+    vertex+=(shape.index||shape.attributes.position).count;
+    return {first,end:vertex};
+  }
   for(const [dx,dz,height,r] of [[-0.32,0.05,3.15,0.39],[0.42,0.10,2.39,0.32],[0.10,-0.15,3.96,0.31]]){
     const x=vaseX+dx,z=vaseZ+dz;
     // Keep each stalk inside the narrow mouth, then let it bend towards its flower.
     const stemPoints=[[vaseX+dx*0.10,0.55,vaseZ+dz*0.10],[vaseX+dx*0.16,0.75,vaseZ+dz*0.16],
       [vaseX+dx*0.55,height*0.60,vaseZ+dz*0.55],[x,height,z]];
     const stem=new THREE.CatmullRomCurve3(stemPoints.map(p=>new THREE.Vector3(...p)));
-    c.add(closedTube(stemPoints,0.022,22),green);
+    const stalk=addGreen(closedTube(stemPoints,0.022,22)),leaves=[];
+    const flower=new Carving();
     for(let j=0;j<4;j++){
       const sx=j%2?1:-1, join=stem.getPointAt(0.22+j*0.16);
       const tilt=-sx*1.05;
       // The leaf mesh is centred. Plant its lower tip on the curved stalk.
-      c.add(leaf,green,[join.x-0.34*Math.sin(tilt),join.y+0.34*Math.cos(tilt),join.z],
+      const range=addGreen(leaf,[join.x-0.34*Math.sin(tilt),join.y+0.34*Math.cos(tilt),join.z],
         [0,0,tilt],[0.16,0.40,0.10]);
+      leaves.push({join,...range,offset:j*1.43});
     }
-    c.add(sphere,seeds,[x,height,z+0.04],[0,0,0],[r*0.54,r*0.54,0.12]);
+    flower.add(sphere,seeds,[0,0,0.04],[0,0,0],[r*0.54,r*0.54,0.12]);
     for(let ring=0;ring<2;ring++) for(let j=0;j<17;j++){
       const a=(j+ring*0.5)/17*Math.PI*2;
-      c.add(leaf,petal,[x+Math.sin(a)*r*0.66,height+Math.cos(a)*r*0.66,z+ring*0.045],
-        [0.16*Math.sin(j),0,-a],[r*0.24,r*(0.68-ring*0.13),r*0.19]);
+      const twist=Math.sin(j*4.3+height*5),reach=.68+.062*twist;
+      flower.add(leaf,petal,[Math.sin(a)*r*reach,Math.cos(a)*r*reach,ring*.044],
+        [.33*Math.sin(j*2.4),.32*twist,-a+.07*twist],
+        [r*(.26+.035*twist),r*(.68-ring*.13+.09*twist),r*.24]);
     }
     for(let j=0;j<65;j++){
       const a=j*2.39996,rr=Math.sqrt(j/65)*r*0.49;
-      c.add(sphere,seeds,[x+Math.cos(a)*rr,height+Math.sin(a)*rr,z+0.14],
+      flower.add(sphere,seeds,[Math.cos(a)*rr,Math.sin(a)*rr,0.14],
         [0,0,a],[0.014,0.019,0.009]);
     }
+    const head=flower.finish(),origin=new THREE.Vector3(x,height,z);
+    head.name='Sunflower '+(blooms.length+1);
+    head.position.copy(origin);
+    scene.add(head);
+    blooms.push({head,origin,stem:stalk,leaves,lag:[0.06,0.57,-0.46][blooms.length]});
   }
   const vaseSection=[[0,0],[0.25,0],[0.30,0.15],[0.23,0.48],[0.16,0.66],[0.19,0.70],[0.15,0.70],[0.12,0.61],[0.19,0.45],[0.25,0.15],[0,0.06]];
   c.add(new THREE.LatheGeometry(vaseSection.map(p=>new THREE.Vector2(...p)),32),bronze,[vaseX,-0.03,vaseZ]);
@@ -442,5 +533,5 @@ export function dressRoom({scene,stoneMat,frameMat:gold,woodMat:wood,floorY}){
   c.add(new THREE.CylinderGeometry(0.17,0.15,0.018,24),glaze,[tx+0.32,1.02,tz+0.13]);
 
   const group=c.finish();group.name='Carved architecture and still life';scene.add(group);
-  return {glows:[]};
+  return sunflowerMotion(stalks,blooms,scene,chair);
 }
