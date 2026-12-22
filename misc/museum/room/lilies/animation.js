@@ -1,6 +1,6 @@
 // The rig is authored in the original print's 1200 × 849 pixel coordinates.
 import * as THREE from '../vendor/three.webgpu.min.js';
-import {makeRig, motionAt} from './rig.js';
+import {makeRig, motionAt} from './rig.js?v=limbs';
 import {lightStudy} from './light.js?v=chiaroscuro';
 
 const W = 1200, H = 849;

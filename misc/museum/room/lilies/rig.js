@@ -23,7 +23,7 @@ function ellipse(x,y,cx,cy,rx,ry) {
 }
 
 // Blend the waist, rib cage, collar, and skull in the figure's local frame.
-// The hands and waist are pinned. Near the eyes the entire head moves rigidly.
+// The waist is pinned. Near the eyes the entire head moves rigidly.
 function bindBody({shoulders,hips,head,neck,period,lift}) {
   const waist = midpoint(hips);
   const spine = midpoint(shoulders).sub(waist);
@@ -54,7 +54,7 @@ function bindBody({shoulders,hips,head,neck,period,lift}) {
     const nod=.006*follow;
     const rise=lift*breath, travel=lift*.58*follow;
     return {
-      x:spine.x*rise, y:spine.y*rise,
+      cycle, x:spine.x*rise, y:spine.y*rise,
       expandX:across.x*rise*.85, expandY:across.y*rise*.85,
       headX:spine.x*travel, headY:spine.y*travel,
       sin:Math.sin(nod), cos:Math.cos(nod)-1
@@ -82,6 +82,92 @@ function turn(p, x, y, r, weight) {
   p.y+=(r.s*x+r.c*y+r.dy)*weight;
 }
 
+// Attach a bone at the displaced end of its parent. Absolute angles let
+// the hand and the two shins trail the chest without accumulating a bend.
+function joint(parent,x,y,angle) {
+  const r=rotation(x,y,angle);
+  r.dx+=parent.c*x-parent.s*y+parent.dx;
+  r.dy+=parent.s*x+parent.c*y+parent.dy;
+  return r;
+}
+
+function limbs(b) {
+  const follow=lag=>Math.sin(b.cycle-lag)+.085*Math.sin(2*(b.cycle-lag));
+  const upper=rotation(836,622,.0064*follow(.32));
+  upper.dx+=b.x*.90;
+  upper.dy+=b.y*.90;
+  const forearm=joint(upper,944,640,.0052*follow(.72));
+  const hand=joint(forearm,1023,722,.009*follow(1.12));
+  const thigh=rotation(858,406,.016*follow(.52));
+  return {
+    upper,forearm,hand,thigh,
+    sleeve:rotation(866,287,.009*follow(.24)),
+    shin:joint(thigh,1005,452,.012*follow(.97)),
+    farShin:joint(thigh,1034,480,.006*follow(1.31))
+  };
+}
+
+// Tapered strokes cover each limb up to its ink contour, then feather
+// into the adjoining folds. This only runs when binding the mesh.
+function limbWeights(x,y) {
+  function stroke(ax,ay,ar,bx,by,br,edge) {
+    const dx=bx-ax, dy=by-ay;
+    const t=THREE.MathUtils.clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy),0,1);
+    const d=Math.hypot(x-ax-t*dx,y-ay-t*dy);
+    const radius=lerp(ar,br,t);
+    return 1-smooth(d,radius,radius+edge);
+  }
+  if(y>556) {
+    const arm=Math.max(
+      stroke(832,622,24,948,638,27,21),
+      stroke(948,638,27,1023,722,21,20),
+      stroke(1023,722,20,1051,751,19,20),
+      stroke(1051,751,19,1090,758,11,17),
+      stroke(1050,760,12,1088,783,6,14)
+    )*smooth(x,799,856);
+    if(arm>0) {
+      // Exclude the straight book trim behind the cuff and the picture
+      // frame beyond the fingertips from the sleeve's displacement.
+      const line=y+.42*x;
+      const book=smooth(line,1091,1113)*(1-smooth(x,964,987));
+      const ink=(1-smooth(line,1244,1257))*(1-book);
+      return {arm:arm*ink,elbow:smooth(x+.42*y,1180,1242),
+        wrist:smooth(x+.8*y,1576,1619)};
+    }
+  }
+  if(x>897 && y<550) {
+    // Blend the bent knees into the hem. Pin both feet at the cropped
+    // edge, leaving the crossing vines continuous with the background.
+    const leg=Math.max(
+      stroke(956,423,32,1005,452,48,24),
+      stroke(1005,452,48,1149,214,25,23),
+      stroke(1149,214,25,1200,146,19,20),
+      stroke(1034,480,32,1184,351,30,22)
+    )*smooth(x,912,961)*(1-smooth(x,1143,1200));
+    if(leg>0)return {leg,knee:smooth(x-y*.55,739,793),
+      far:smooth(x+y*.54,1288,1319)};
+  }
+  if(x>723 && y<606) {
+    const sleeve=Math.max(stroke(779,534,22,797,422,28,21),
+      stroke(797,422,28,863,302,22,20))*smooth(y,300,387)*(1-smooth(y,442,567));
+    if(sleeve>0)return {sleeve};
+  }
+  return null;
+}
+
+function poseLimb(p,w,m) {
+  const {x,y,limb:l}=w;
+  if(l.arm) {
+    turn(p,x,y,m.upper,l.arm*(1-l.elbow));
+    turn(p,x,y,m.forearm,l.arm*(l.elbow-l.wrist));
+    turn(p,x,y,m.hand,l.arm*l.wrist);
+  } else if(l.leg) {
+    turn(p,x,y,m.thigh,l.leg*(1-l.knee));
+    turn(p,x,y,m.shin,l.leg*l.knee*(1-l.far));
+    turn(p,x,y,m.farShin,l.leg*l.knee*l.far);
+  } else if(l.sleeve)turn(p,x,y,m.sleeve,l.sleeve);
+}
+
 function bindVertex(x,y,part) {
   const depth=(1-smooth(ellipse(x,y,677,302,423,371),.32,1))+
     .58*(1-smooth(ellipse(x,y,744,642,238,214),.43,1));
@@ -98,6 +184,12 @@ function bindVertex(x,y,part) {
     w.free=smooth(y,335,424);
     w.end=smooth(y,396,486);
   } else {
+    w.limb=x>720?limbWeights(x,y):null;
+    if(w.limb?.arm) {
+      // Crossfade the torso and sleeve at the shoulder, never double lift.
+      w.b.rise*=1-w.limb.arm;
+      w.b.spread*=1-w.limb.arm;
+    }
     w.temple=1-smooth(ellipse(x,y,619,173,43,59),.32,1.05);
     w.fringe=1-smooth(ellipse(x,y,712,242,41,33),.37,1);
     w.tuft=1-smooth(ellipse(x,y,697,577,54,63),.25,1.13);
@@ -116,7 +208,7 @@ export function motionAt(time,tilt) {
   const swing=.050*Math.sin(wind-.62)+.012*Math.sin(2.25*wind-.95)+a.x*.003;
   const wave=.057*Math.sin(wind-.28)+.013*Math.sin(2.25*wind-.56)+a.x*.004;
   return {
-    a,b,tilt,
+    a,b,tilt,limbs:limbs(b),
     bouquet:rotation(374,282,sway),
     low:rotation(292,299,.096*Math.sin(wind-.29)+.016*Math.sin(2.3*wind-.65)),
     curl:rotation(767,312,swing), outer:rotation(784,315,wave),
@@ -147,6 +239,7 @@ function poseVertex(p,w,m,part) {
     turn(p,x,y,m.outer,w.free*w.outer);
     turn(p,x,y,m.tip,w.end*(1-w.outer));
   } else {
+    if(w.limb)poseLimb(p,w,m.limbs);
     turn(p,x,y,m.temple,w.temple);
     turn(p,x,y,m.fringe,w.fringe);
     turn(p,x,y,m.tuft,w.tuft);
