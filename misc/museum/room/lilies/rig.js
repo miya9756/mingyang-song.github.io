@@ -169,9 +169,7 @@ function poseLimb(p,w,m) {
 }
 
 function bindVertex(x,y,part) {
-  const depth=(1-smooth(ellipse(x,y,677,302,423,371),.32,1))+
-    .58*(1-smooth(ellipse(x,y,744,642,238,214),.43,1));
-  const w={x,y,depth:depth*smooth(Math.min(x,1200-x,y,849-y),0,50)};
+  const w={x,y};
   if(part==='flowers') {
     // The lower flower emerges behind the cuff on its own short stem.
     w.low=(1-smooth(x,290,370))*smooth(y,.38*x+65,.38*x+152);
@@ -198,17 +196,17 @@ function bindVertex(x,y,part) {
   return w;
 }
 
-export function motionAt(time,tilt) {
+export function motionAt(time) {
   const a=first.motion(time), b=second.motion(time);
   const wind=time*tau/6.2;
   const breeze=.82*Math.sin(wind)+.18*Math.sin(2.3*wind);
-  const sway=.086*breeze+tilt.x*.0008;
+  const sway=.086*breeze;
   // The long lock follows the head, then its tip catches up. The outer
   // loop hangs from a different point and has a shorter pendulum period.
   const swing=.050*Math.sin(wind-.62)+.012*Math.sin(2.25*wind-.95)+a.x*.003;
   const wave=.057*Math.sin(wind-.28)+.013*Math.sin(2.25*wind-.56)+a.x*.004;
   return {
-    a,b,tilt,limbs:limbs(b),
+    a,b,limbs:limbs(b),
     bouquet:rotation(374,282,sway),
     low:rotation(292,299,.096*Math.sin(wind-.29)+.016*Math.sin(2.3*wind-.65)),
     curl:rotation(767,312,swing), outer:rotation(784,315,wave),
@@ -222,8 +220,7 @@ export function motionAt(time,tilt) {
 
 function poseVertex(p,w,m,part) {
   const {x,y}=w;
-  p.x=m.tilt.x*w.depth;
-  p.y=-m.tilt.y*w.depth;
+  p.x=p.y=0;
   if(part==='flowers') {
     // All vertices of a flower share one rotation. No radial expansion.
     turn(p,x,y,m.bouquet,1-w.low);
@@ -233,8 +230,8 @@ function poseVertex(p,w,m,part) {
   addBody(p,w.a,m.a);
   addBody(p,w.b,m.b);
   if(part==='curls') {
-    p.x=lerp(p.x,m.tilt.x*.98+m.a.headX,w.free);
-    p.y=lerp(p.y,-m.tilt.y*.98+m.a.headY,w.free);
+    p.x=lerp(p.x,m.a.headX,w.free);
+    p.y=lerp(p.y,m.a.headY,w.free);
     turn(p,x,y,m.curl,w.free*(1-w.outer));
     turn(p,x,y,m.outer,w.free*w.outer);
     turn(p,x,y,m.tip,w.end*(1-w.outer));
@@ -248,7 +245,7 @@ function poseVertex(p,w,m,part) {
 }
 
 // Bind once, then reuse the vertex buffer for each frame. The ground and
-// curl roots use the same skinning to keep the hairline attached on tilt.
+// curl roots use the same skinning to keep the hairline attached as the head moves.
 export function makeRig([left,top,width,height],part) {
   const spacing=part==='ground'?7:4;
   const geo=new THREE.PlaneGeometry(width,height,Math.ceil(width/spacing),Math.ceil(height/spacing));

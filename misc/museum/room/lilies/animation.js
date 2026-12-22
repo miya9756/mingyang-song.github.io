@@ -1,6 +1,6 @@
 // The rig is authored in the original print's 1200 × 849 pixel coordinates.
 import * as THREE from '../vendor/three.webgpu.min.js';
-import {makeRig, motionAt} from './rig.js?v=limbs';
+import {makeRig, motionAt} from './rig.js?v=fixed';
 import {lightStudy} from './light.js?v=chiaroscuro';
 
 const W = 1200, H = 849;
@@ -130,9 +130,8 @@ export async function lilies() {
     if(coverage[4*i+2]>190)wet.push([(i%lookup.width+.5)*W/lookup.width,
       (Math.floor(i/lookup.width)+.5)*H/lookup.height]);
   }
-  const target=new THREE.Vector2(), tilt=new THREE.Vector2();
   let index=0, last=-99;
-  function touch(x,y){
+  function touch(x=116,y=758){
     let point=wet[0], best=Infinity;
     for(const p of wet){
       const d=(x-p[0])**2+(y-p[1])**2;
@@ -145,24 +144,18 @@ export async function lilies() {
   function draw(renderer,dt,still,paused){
     if(!paused)time.value+=dt;
     impact.value+=dt;
-    tilt.lerp(target,still||paused?1:1-Math.exp(-10*dt));
-    const motion=motionAt(time.value,tilt);
+    const motion=motionAt(time.value);
     baseRig.pose(motion);
     flowers.pose(motion);
     hair.pose(motion);
     renderer.render(scene,camera);
     return impact.value-last<3.8;
   }
-  function turn(x,y){
-    target.x=THREE.MathUtils.clamp(target.x+x*152,-15,15);
-    target.y=THREE.MathUtils.clamp(target.y+y*132,-11,11);
-  }
   function reset(){
-    target.set(0,0); tilt.set(0,0);
     for(const drop of drops)drop.value.z=-99;
     last=-99;
   }
-  return {draw,turn,touch,reset,
+  return {draw,touch,reset,
     moveLight(x,y,h){lamp.value.set(x,y);lift.value=h;lightMix.value=1;},
     restoreLight(){lamp.value.set(-.15,.7);lift.value=.41;lightMix.value=0;}
   };

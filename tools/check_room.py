@@ -49,11 +49,13 @@ def check_page(directory):
     assert page.canvases == ['gl']
     assert {'poster', 'pause', 'relight', 'lift', 'reset', 'expand'} <= page.ids
     assert '3D salon' not in source and 'walk-toggle' not in page.ids
-    assert page.exhibits == {ROOM, ROOM / 'lilies'}
+    assert 'tilt' not in source.lower() and 'Reset view' not in source
+    assert page.exhibits == {ROOM, ROOM / 'lilies', ROOM / 'madoka'}
     assert 'print-view' not in page.ids and 'data-work' not in source
     for asset in ('viewer.js', 'room.css', 'lamplight.js', 'lighting.js',
                   'lilies/animation.js', 'lilies/rig.js', 'lilies/light.js', 'lilies/curls.webp',
                   'lilies/ground.webp', 'lilies/lilies.webp', 'lilies/water.png',
+                  'madoka/animation.js', 'madoka/rig.js', 'madoka/matte.png',
                   'vendor/three.webgpu.min.js', 'vendor/three.core.min.js'):
         assert (ROOM / asset).is_file(), asset
     print(f'{directory.name}: poster, controls and navigation OK')
@@ -79,4 +81,5 @@ def check_relief():
 if __name__ == '__main__':
     check_page(ROOM)
     check_page(ROOM / 'lilies')
+    check_page(ROOM / 'madoka')
     check_relief()

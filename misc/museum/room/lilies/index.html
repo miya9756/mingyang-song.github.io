@@ -6,7 +6,7 @@
 <title>Untitled (Lilies) — The Painted Room</title>
 <link rel="icon" type="image/png" sizes="64x64" href="../../../../assets/web_icon.png">
 <link rel="apple-touch-icon" href="../../../../assets/web_icon.png">
-<meta name="description" content="A motion study of white lilies and reflected silver, after Mingyang Song’s 2026 illustration. Tilt the picture or touch the water.">
+<meta name="description" content="A motion study of white lilies and reflected silver, after Mingyang Song’s 2026 illustration. Touch the water.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <meta name="theme-color" content="#f4f0e7">
@@ -14,7 +14,7 @@
 <link rel="preload" as="image" type="image/webp" crossorigin href="print.webp">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap"></noscript>
-<link rel="stylesheet" href="../room.css">
+<link rel="stylesheet" href="../room.css?v=fixed">
 </head>
 <body class="work-lilies">
 <header class="masthead measure">
@@ -49,13 +49,13 @@
       <div class="frame">
         <div class="stage">
           <img id="poster" width="1200" height="849" src="print.webp" crossorigin fetchpriority="high" alt="Two dark-haired figures amid white lilies, clockwork, and silver-blue reflections.">
-          <canvas id="gl" hidden tabindex="0" aria-label="White lilies sway above a silver-blue pool. Drag or use the arrow keys to tilt. Tap or press Space to ripple the water. Press 0 to reset."></canvas>
+          <canvas id="gl" hidden tabindex="0" aria-label="White lilies sway above a silver-blue pool. Tap or press Space to ripple the water. Press 0 to reset."></canvas>
           <div id="status" role="status" hidden><span>Opening the illustration…</span></div>
         </div>
       </div>
       <div class="rail" hidden>
-        <span id="label">Drag to tilt · Tap to ripple the water</span>
-        <button class="reset" id="reset" disabled><span aria-hidden="true">↺</span> Reset view</button>
+        <span id="label">Tap to ripple the water</span>
+        <button class="reset" id="reset" disabled><span aria-hidden="true">↺</span> Reset</button>
       </div>
     </section>
 
@@ -65,6 +65,7 @@
         <ul class="plates">
           <li><a href="../"><img src="../lamplight.webp" alt=""><span>Lamplight<small>2023</small></span></a></li>
           <li><a href="./" aria-current="page"><img src="print.webp" alt=""><span>Untitled (Lilies)<small>2026</small></span></a></li>
+          <li><a href="../madoka/"><img class="portrait" src="../madoka/print.webp" alt="" loading="lazy"><span>Madoka &amp; Homura<small>Puella Magi Madoka Magica</small></span></a></li>
         </ul>
       </nav>
     </aside>
@@ -81,6 +82,6 @@
 
 <footer class="measure"><a href="../">← Back to The Painted Room</a><small>© 2026 Mingyang Song · All rights reserved. Third-party code remains under its own licence.</small><span id="backend" hidden></span></footer>
 
-<script type="module" src="../viewer.js?v=lily-limbs"></script>
+<script type="module" src="../viewer.js?v=fixed"></script>
 </body>
 </html>

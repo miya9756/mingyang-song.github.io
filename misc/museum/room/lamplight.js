@@ -3,7 +3,7 @@
 // The water bed is a second, regularly tessellated surface below the relief.
 import * as THREE from './vendor/three.webgpu.min.js';
 import {lightStudy,livingSurface} from './lighting.js';
-const { Fn, vec2, vec3, float, uniform, texture, uv, positionGeometry, normalWorld,
+const { Fn, vec2, vec3, float, uniform, texture, uv, positionGeometry,
   cameraPosition, positionWorld, clamp, max, mix, pow, dot, normalize, length,
   exp, sin, cos, fract, abs, oneMinus, If } = THREE.TSL;
 
@@ -39,7 +39,7 @@ async function loadCarving(){
 // TSL emits WGSL and GLSL ES 3. The map is in linear data space: RG are
 // the signed, coverage-weighted tangents of the falls, B is sheltered water.
 // The angular coordinate never wraps at a branch cut, even as the stream turns.
-function waterAndGold(art,flow,clock,drops,breath,tilt,lighting,impact){
+function waterAndGold(art,flow,clock,drops,breath,lighting,impact){
   const material=new THREE.MeshBasicNodeMaterial({toneMapped:false});
   const px=vec2(1200,750);
   const sheet=Fn(([st])=>{
@@ -86,9 +86,6 @@ function waterAndGold(art,flow,clock,drops,breath,tilt,lighting,impact){
     const glow=exp(dot(lampDist,lampDist).mul(-.000048));
     const flicker=sin(clock.mul(1.69)).mul(.068).add(sin(clock.mul(3.34)).mul(.024));
     color.addAssign(vec3(1,.61,.27).mul(glow).mul(flicker).mul(breath));
-    const normal=normalize(normalWorld);
-    const lacquer=pow(max(dot(normal,normalize(vec3(tilt.x.add(.3),tilt.y.add(.4),1))),0),32);
-    color.addAssign(vec3(1,.72,.41).mul(lacquer).mul(length(tilt)).mul(.36));
     If(data.b.add(length(velocity)).greaterThan(.008),()=>{
       const v=sheet(at), pool=data.b.mul(oneMinus(v.z));
       const slope=v.xy;
@@ -136,17 +133,17 @@ export async function lamplight(){
   // no steep grazing angles and the drawing buffer is supersampled on 1x displays.
   art.anisotropy=2;
   const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-6,6,3.75,-3.75,.1,40);
-  const impact=uniform(0),clock=uniform(0),breath=uniform(1),tilt=uniform(new THREE.Vector2());
+  const impact=uniform(0),clock=uniform(0),breath=uniform(1);
   const drops=Array.from({length:4},()=>uniform(new THREE.Vector3(0,0,-20)));
   const lighting=lightStudy(art,height);
-  const {material,gridMaterial}=waterAndGold(art,flow,clock,drops,breath,tilt,lighting,impact);
+  const {material,gridMaterial}=waterAndGold(art,flow,clock,drops,breath,lighting,impact);
   const pool=new THREE.Mesh(new THREE.PlaneGeometry(12,7.5,240,150),gridMaterial);
   pool.position.z=-.04;
   const sculpture=new THREE.Mesh(relief,material);
   scene.add(sculpture,pool);
-  const target=new THREE.Vector2();
+  camera.position.z=15;
   let index=0,next=3.8,seconds=0,lastImpulse=-10;
-  function touch(x,y){
+  function touch(x=570,y=704){
     // Always land in water. Dry touches find the nearest of the visible pools.
     let best=Infinity,wet;
     for(const [u,v,rx,ry] of [[255,105,27,34],[372,25,14,14],[227,151,15,28],
@@ -161,21 +158,11 @@ export async function lamplight(){
     lastImpulse=impact.value;
     drops[index++%drops.length].value.set(wet[0],wet[1],lastImpulse);
   }
-  function turn(dx,dy){
-    target.x=THREE.MathUtils.clamp(target.x+dx,-.094,.094);
-    target.y=THREE.MathUtils.clamp(target.y+dy,-.073,.073);
-  }
   function draw(renderer,dt,still,paused){
     if(!paused)seconds+=dt;
     impact.value+=dt;
     if(!paused && seconds>next){touch(next%2<1?259:570,next%2<1?96:700);next=seconds+4.7;}
     clock.value=seconds;breath.value=still?0:1;
-    tilt.value.lerp(target,still||paused?1:1-Math.exp(-12*dt));
-    const {x,y}=tilt.value;
-    camera.position.set(-x*15,-y*15,15);
-    camera.lookAt(0,0,0);
-    camera.zoom=1+Math.hypot(x,y)*.32;
-    camera.updateProjectionMatrix();
     renderer.render(scene,camera);
     return impact.value-lastImpulse<4.6;
   }
@@ -187,5 +174,9 @@ export async function lamplight(){
     lighting.key.value.set(-.9,2.56,3.35);
     lighting.strength.value=.105;
   }
-  return {draw,turn,touch,reset:()=>target.set(0,0),restoreLight,moveLight};
+  function reset(){
+    for(const drop of drops)drop.value.z=-20;
+    lastImpulse=-10;
+  }
+  return {draw,touch,reset,restoreLight,moveLight};
 }

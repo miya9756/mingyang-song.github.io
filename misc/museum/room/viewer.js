@@ -8,10 +8,14 @@ const lightBtn=$('relight'),lightBar=$('light-bar'),lift=$('lift');
 const pauseBtn=$('pause'),expandBtn=$('expand');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const tip=labelEl.textContent;
-const lilyPlate=panel.dataset.plate==='lilies';
+const loadArtwork={
+  lamplight:()=>import('./lamplight.js?v=fixed').then(m=>m.lamplight),
+  lilies:()=>import('./lilies/animation.js?v=fixed').then(m=>m.lilies),
+  madoka:()=>import('./madoka/animation.js').then(m=>m.madoka)
+}[panel.dataset.plate || 'lamplight'];
 
 let renderer,artwork,observer,ready=false,visible=true,paused=reduced.matches;
-let frameId=0,previous=0,drag=null,tilted=false,movingLight=false;
+let frameId=0,previous=0,pointer=null,movingLight=false;
 let lampX=-.15,lampY=.7;
 
 function requestDraw(){
@@ -24,8 +28,8 @@ function frame(now){
   const dt=previous?Math.min(.05,Math.max(0,(now-previous)/1000)):0;
   previous=now;
   try{
-    const rippling=artwork.draw(renderer,dt,reduced.matches&&paused,paused);
-    if(!paused || rippling)requestDraw();
+    const active=artwork.draw(renderer,dt,reduced.matches&&paused,paused);
+    if(!paused || active)requestDraw();
     else previous=0;
   }catch(error){stillPrint(error);}
 }
@@ -65,27 +69,20 @@ function lightMode(enabled){
   lightBar.hidden=!enabled;
   lightBtn.setAttribute('aria-pressed',String(enabled));
   panel.classList.toggle('lighting',enabled);
-  const lightTip=matchMedia('(max-width: 580px), (pointer: coarse)').matches?'Drag to move the light':'Arrow keys move the light · 0 resets the view';
+  const lightTip=matchMedia('(max-width: 580px), (pointer: coarse)').matches?'Drag to move the light':'Arrow keys move the light · 0 resets';
   labelEl.textContent=enabled?lightTip:tip;
 }
 function restoreLight(){
   lightMode(false);
   lampX=-.15;lampY=.7;lift.value='41';
   artwork.restoreLight();
-  resetBtn.disabled=!tilted;
   requestDraw();
 }
-function resetView(){
-  tilted=false;
+function reset(){
   artwork.reset();
   restoreLight();
+  resetBtn.disabled=true;
   canvas.focus({preventScroll:true});
-}
-function tilt(x,y){
-  artwork.turn(x,y);
-  tilted=true;
-  resetBtn.disabled=false;
-  requestDraw();
 }
 lightBtn.addEventListener('click',()=>{
   lightMode(!movingLight);
@@ -94,7 +91,7 @@ lightBtn.addEventListener('click',()=>{
 });
 lift.addEventListener('input',()=>moveSource(lampX,lampY));
 $('restore-light').addEventListener('click',()=>{restoreLight();lightBtn.focus({preventScroll:true});});
-resetBtn.addEventListener('click',resetView);
+resetBtn.addEventListener('click',reset);
 
 function setPaused(value){
   paused=value;
@@ -141,7 +138,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && panel.classList.contains('expanded'))collapse();
 });
 
-// Measure the tap threshold from the start, so a slow drag never sends a ripple.
+// Only the light tool takes over dragging. A normal swipe scrolls the page.
 function point(e){
   const r=canvas.getBoundingClientRect();
   return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];
@@ -150,45 +147,46 @@ function steerLight(e){
   const [u,v]=point(e);
   moveSource(2*u-1,1-2*v);
 }
+function touch(...coordinates){
+  artwork.touch(...coordinates);
+  resetBtn.disabled=false;
+  requestDraw();
+}
+function moved(e){
+  return Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)>=5;
+}
 canvas.addEventListener('pointerdown',e=>{
-  if(!ready)return;
-  if(!e.isPrimary || e.button!==0){if(drag)drag.tap=false;return;}
-  canvas.setPointerCapture(e.pointerId);
+  if(!ready || !e.isPrimary || e.button!==0){pointer=null;return;}
   canvas.focus({preventScroll:true});
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,tap:!movingLight};
-  if(movingLight)steerLight(e);
-  else canvas.classList.add('drag');
+  pointer={id:e.pointerId,x:e.clientX,y:e.clientY,light:movingLight};
+  if(movingLight){
+    canvas.setPointerCapture(e.pointerId);
+    steerLight(e);
+  }
 });
 canvas.addEventListener('pointermove',e=>{
-  if(!drag || drag.id!==e.pointerId)return;
-  if(movingLight){drag.tap=false;steerLight(e);return;}
-  if(drag.tap && Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<5)return;
-  drag.tap=false;
-  tilt((e.clientX-drag.x)*.42/canvas.clientWidth,(drag.y-e.clientY)*.35/canvas.clientHeight);
-  drag.x=e.clientX;drag.y=e.clientY;
+  if(pointer?.id!==e.pointerId)return;
+  if(pointer.light && movingLight)steerLight(e);
+  else if(moved(e))pointer=null;
 });
 function endPointer(e){
-  if(!drag || drag.id!==e.pointerId)return;
-  if(e.type==='pointerup' && drag.tap && Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<5){
+  if(pointer?.id!==e.pointerId)return;
+  if(e.type==='pointerup' && !pointer.light && !movingLight && !moved(e)){
     const [u,v]=point(e);
-    artwork.touch(u*Number(poster.getAttribute('width')),v*Number(poster.getAttribute('height')));
-    if(lilyPlate)resetBtn.disabled=false;
-    requestDraw();
+    touch(u*Number(poster.getAttribute('width')),v*Number(poster.getAttribute('height')));
   }
-  drag=null;
-  canvas.classList.remove('drag');
+  pointer=null;
 }
-for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,endPointer);
-canvas.addEventListener('contextmenu',e=>e.preventDefault());
+for(const type of ['pointerup','pointercancel','pointerleave','lostpointercapture'])
+  canvas.addEventListener(type,endPointer);
 canvas.addEventListener('keydown',e=>{
-  if(e.altKey||e.metaKey||e.ctrlKey)return;
+  if(!ready||e.altKey||e.metaKey||e.ctrlKey)return;
   const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]};
-  if(Object.hasOwn(arrows,e.key)){
+  if(movingLight && Object.hasOwn(arrows,e.key)){
     const [x,y]=arrows[e.key],s=e.shiftKey ? .5 : 1;
-    if(movingLight)moveSource(lampX+x*.065*s,lampY+y*.065*s);
-    else tilt(x*.02*s,y*.02*s);
-  }else if(e.key===' '||e.key==='Enter'){artwork.touch(...(lilyPlate?[116,758]:[570,704]));if(lilyPlate)resetBtn.disabled=false;requestDraw();}
-  else if(e.key==='Home'||e.key==='0')resetView();
+    moveSource(lampX+x*.065*s,lampY+y*.065*s);
+  }else if(e.key===' '||e.key==='Enter')touch();
+  else if(e.key==='Home'||e.key==='0')reset();
   else if(e.key==='Escape'&&movingLight)lightMode(false);
   else return;
   e.preventDefault();
@@ -197,7 +195,7 @@ canvas.addEventListener('keydown',e=>{
 async function boot(){
   statusEl.hidden=false;
   const [THREE,makeArtwork]=await Promise.all([
-    import('./vendor/three.webgpu.min.js'),lilyPlate ? import('./lilies/animation.js?v=limbs').then(m=>m.lilies) : import('./lamplight.js?v=illustration').then(m=>m.lamplight)
+    import('./vendor/three.webgpu.min.js'),loadArtwork()
   ]);
   const forceWebGL=new URLSearchParams(location.search).get('backend')==='webgl2';
   renderer=new THREE.WebGPURenderer({canvas,antialias:true,alpha:false,forceWebGL});
