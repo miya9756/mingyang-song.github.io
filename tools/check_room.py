@@ -52,7 +52,7 @@ def check_page(directory):
     assert page.exhibits == {ROOM, ROOM / 'lilies'}
     assert 'print-view' not in page.ids and 'data-work' not in source
     for asset in ('viewer.js', 'room.css', 'lamplight.js', 'lighting.js',
-                  'lilies/animation.js', 'lilies/rig.js', 'lilies/curls.webp',
+                  'lilies/animation.js', 'lilies/rig.js', 'lilies/light.js', 'lilies/curls.webp',
                   'lilies/ground.webp', 'lilies/lilies.webp', 'lilies/water.png',
                   'vendor/three.webgpu.min.js', 'vendor/three.core.min.js'):
         assert (ROOM / asset).is_file(), asset

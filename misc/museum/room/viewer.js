@@ -197,7 +197,7 @@ canvas.addEventListener('keydown',e=>{
 async function boot(){
   statusEl.hidden=false;
   const [THREE,makeArtwork]=await Promise.all([
-    import('./vendor/three.webgpu.min.js'),lilyPlate ? import('./lilies/animation.js?v=sway').then(m=>m.lilies) : import('./lamplight.js?v=illustration').then(m=>m.lamplight)
+    import('./vendor/three.webgpu.min.js'),lilyPlate ? import('./lilies/animation.js?v=light').then(m=>m.lilies) : import('./lamplight.js?v=illustration').then(m=>m.lamplight)
   ]);
   const forceWebGL=new URLSearchParams(location.search).get('backend')==='webgl2';
   renderer=new THREE.WebGPURenderer({canvas,antialias:true,alpha:false,forceWebGL});

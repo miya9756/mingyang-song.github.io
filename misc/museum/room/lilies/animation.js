@@ -1,14 +1,47 @@
 // The rig is authored in the original print's 1200 × 849 pixel coordinates.
 import * as THREE from '../vendor/three.webgpu.min.js';
 import {makeRig, motionAt} from './rig.js';
+import {lightStudy} from './light.js';
 
 const W = 1200, H = 849;
-const {Fn, vec2, vec3, uniform, texture, uv, mix, sin, cos, dot,
+const {Fn, float, vec2, vec3, uniform, texture, uv, mix, sin, cos, dot,
   length, exp, normalize, max, pow, clamp, oneMinus, step, fract, abs, If} = THREE.TSL;
+
+// Project both the painted water and its reflected light into the same
+// coordinates. Tap ages keep advancing independently of the breathing clock.
+function waveField(time,impact,drops) {
+  return Fn(([p])=>{
+    const right=step(600,p.x);
+    const along=mix(normalize(vec2(1,1.28)),normalize(vec2(1,-.45)),right);
+    const across=vec2(along.y.negate(),along.x);
+    const path=dot(p,along), bank=dot(p,across);
+    const speed=mix(1,.52,right);
+    const seconds=time.mul(speed);
+    const swell=path.mul(.086).add(sin(bank.mul(.043)).mul(1.26)).sub(seconds.mul(1.88));
+    const eddy=path.mul(.144).sub(seconds.mul(2.72)).add(bank.mul(.067));
+    const slope=vec2(cos(swell).mul(.58).add(cos(eddy).mul(.29)),
+      sin(eddy).mul(.24).add(sin(swell).mul(.27))).toVar();
+    const flatten=mix(1.58,2.18,right);
+    const disturbance=float(0).toVar();
+    for(const drop of drops) {
+      const age=impact.sub(drop.z);
+      const delta=p.sub(drop.xy);
+      const drift=age.mul(speed).mul(21);
+      const d=vec2(dot(delta,along).sub(drift),dot(delta,across).mul(flatten));
+      const radius=max(length(d),.1);
+      const front=radius.sub(age.mul(139));
+      const envelope=exp(front.mul(front).mul(-.00066).sub(age.mul(1.03)));
+      const crest=envelope.mul(cos(front.mul(.221))).mul(4.6);
+      slope.addAssign(d.div(radius).mul(crest));
+      disturbance.addAssign(envelope);
+    }
+    return vec3(slope,clamp(disturbance,0,1));
+  });
+}
 
 // Red and green store the signed direction of the local brushstrokes. Blue
 // limits both refraction and specular highlights to the two painted pools.
-function waterPaint(art,mask,time,impact,drops) {
+function waterPaint(art,mask,time,waves,lamp,lift) {
   return Fn(()=>{
     const at=uv(), p=vec2(at.x,oneMinus(at.y)).mul(vec2(W,H));
     const cover=texture(mask,at);
@@ -16,46 +49,28 @@ function waterPaint(art,mask,time,impact,drops) {
     If(cover.b.greaterThan(.004),()=>{
       const right=step(600,p.x);
       const along=mix(normalize(vec2(1,1.28)),normalize(vec2(1,-.45)),right);
-      const across=vec2(along.y.negate(),along.x);
       const ink=cover.rg.mul(255).sub(128).div(123);
       const tangent=normalize(mix(along,ink,cover.b));
       const side=vec2(tangent.y.negate(),tangent.x);
-      // Phase is continuous over each pool. Only the sampling direction
-      // varies per texel, so a curved stroke cannot tear the wave front.
-      const path=dot(p,along), bank=dot(p,across);
-      const speed=mix(1,.52,right);
-      const seconds=time.mul(speed);
-      const swell=path.mul(.086).add(sin(bank.mul(.043)).mul(1.26)).sub(seconds.mul(1.88));
-      const eddy=path.mul(.144).sub(seconds.mul(2.72)).add(bank.mul(.067));
-      const slope=vec2(cos(swell).mul(.58).add(cos(eddy).mul(.29)),
-        sin(eddy).mul(.24).add(sin(swell).mul(.27))).toVar();
-
-      // The advancing wave packet drifts downstream. Project the distance
-      // into the artwork's two oblique planes before computing its normals.
-      const flatten=mix(1.58,2.18,right);
-      for(const drop of drops) {
-        const age=impact.sub(drop.z);
-        const delta=p.sub(drop.xy);
-        const drift=age.mul(speed).mul(21);
-        const d=vec2(dot(delta,along).sub(drift),dot(delta,across).mul(flatten));
-        const radius=max(length(d),.1);
-        const front=radius.sub(age.mul(139));
-        const envelope=exp(front.mul(front).mul(-.00066).sub(age.mul(1.03)));
-        const crest=envelope.mul(cos(front.mul(.221))).mul(4.6);
-        slope.addAssign(d.div(radius).mul(crest));
-      }
-
+      const seconds=time.mul(mix(1,.52,right));
+      const bank=dot(p,vec2(along.y.negate(),along.x));
+      const wave=waves(p), slope=wave.xy;
+      // A tightly folded ripple can cross multiple painted pixels in a
+      // single fragment. Prefilter only that packet, keeping still ink crisp.
+      const mip=wave.z.mul(1.24);
       const bend=tangent.mul(slope.x).add(side.mul(slope.y));
       const offset=bend.mul(vec2(3.3,-2.8)).mul(cover.b).div(vec2(W,H));
       // Advect the bright streaks in two staggered passes so a phase wrap
       // is invisible. The quieter mirror at the right gets a shorter stroke.
       const phase=fract(seconds.mul(.83).add(sin(bank.mul(.061)).mul(.063)));
       const travel=tangent.mul(vec2(1/W,-1/H)).mul(mix(12,3.5,right)).mul(cover.b);
-      const sample=f=>texture(art,at.add(offset).sub(travel.mul(f.sub(.5)))).level(0).rgb;
+      const sample=f=>texture(art,at.add(offset).sub(travel.mul(f.sub(.5)))).level(mip).rgb;
       const moving=mix(sample(phase),sample(fract(phase.add(.5))),abs(phase.mul(2).sub(1)));
-      const reflection=mix(texture(art,at.add(offset)).level(0).rgb,moving,.63);
+      const reflection=mix(texture(art,at.add(offset)).level(mip).rgb,moving,.63);
       const normal=normalize(vec3(bend.mul(.235),1));
-      const gloss=pow(max(dot(normal,normalize(vec3(-.16,.18,1))),0),112);
+      const lightDir=lamp.sub(at.mul(2).sub(1)).mul(vec2(.24,-.19));
+      const halfVector=normalize(vec3(lightDir,lift.mul(.58).add(.84)));
+      const gloss=pow(max(dot(normal,halfVector),0),112);
       const crest=clamp(slope.y.mul(.09),0,.21);
       const shine=vec3(.92,.78,.6).mul(gloss.mul(.24)).add(vec3(.13,.28,.48).mul(crest));
       painted.assign(mix(painted,reflection.add(shine),cover.b));
@@ -77,6 +92,8 @@ export async function lilies() {
   const time=uniform(0), impact=uniform(0);
   const drops=Array.from({length:5},()=>uniform(new THREE.Vector3(0,0,-99)));
   const lamp=uniform(new THREE.Vector2(-.15,.7)), lift=uniform(.41), lightMix=uniform(0);
+  const waves=waveField(time,impact,drops);
+  const lighting=lightStudy({lamp,lift,time,lightMix});
   function lit(color, screen) {
     const dist=screen.sub(lamp).mul(vec2(W/H,1));
     const spread=lift.mul(.60).add(.16);
@@ -86,7 +103,8 @@ export async function lilies() {
   }
   const baseRig=makeRig([0,0,W,H],'ground');
   const baseMat=new THREE.MeshBasicNodeMaterial({toneMapped:false});
-  baseMat.colorNode=lit(waterPaint(ground,mask,time,impact,drops),uv().mul(2).sub(1));
+  const water=waterPaint(ground,mask,time,waves,lamp,lift);
+  baseMat.colorNode=lit(lighting.ground(water,waves),uv().mul(2).sub(1));
   scene.add(new THREE.Mesh(baseRig.geo,baseMat));
 
   function foreground(part,art,box) {
@@ -95,10 +113,12 @@ export async function lilies() {
     const material=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false,toneMapped:false});
     const pigment=texture(art);
     const location=uv().mul(vec2(w/W,h/H)).add(vec2(x/W,1-(y+h)/H));
-    material.colorNode=lit(pigment.rgb,location.mul(2).sub(1));
+    const color=part==='curls'?lighting.hair(pigment.rgb,location):pigment.rgb;
+    material.colorNode=lit(color,location.mul(2).sub(1));
     material.opacityNode=pigment.a;
     const mesh=new THREE.Mesh(rig.geo,material);
     mesh.position.set(x+w/2-W/2,H/2-y-h/2,1);
+    if(part==='flowers')scene.add(lighting.flowerShadow(mesh,art));
     scene.add(mesh);
     return rig;
   }
@@ -151,6 +171,6 @@ export async function lilies() {
   }
   return {draw,turn,touch,reset,
     moveLight(x,y,h){lamp.value.set(x,y);lift.value=h;lightMix.value=.9;},
-    restoreLight(){lightMix.value=0;}
+    restoreLight(){lamp.value.set(-.15,.7);lift.value=.41;lightMix.value=0;}
   };
 }
