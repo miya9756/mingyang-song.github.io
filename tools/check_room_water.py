@@ -27,5 +27,21 @@ def check_maps():
         print(f'Water OK: {wet} pool pixels, {moving} pixels with vertical flow')
 
 
+def check_lily_flow():
+    # RG encodes the tangent in image coordinates, blue the painted area.
+    with Image.open(ROOM / 'lilies/water.png') as flow:
+        assert flow.mode == 'RGB' and flow.size == (1200, 849)
+        for xy in [(116, 758), (140, 733), (163, 707)]:
+            r, g, coverage = flow.getpixel(xy)
+            assert coverage > 200 and r > 128 and g > 128, xy
+        for xy in [(1124, 816), (902, 811)]:
+            r, g, coverage = flow.getpixel(xy)
+            assert coverage > 200 and r > 128 and g < 128, xy
+        for xy in [(103, 622), (1075, 747), (718, 689), (585, 320)]:
+            assert flow.getpixel(xy)[2] == 0, xy
+    print('Lilies: flow direction, keyboard drop and dry areas OK')
+
+
 if __name__ == '__main__':
     check_maps()
+    check_lily_flow()

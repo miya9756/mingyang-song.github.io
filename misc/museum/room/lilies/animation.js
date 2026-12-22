@@ -1,92 +1,63 @@
 // The rig is authored in the original print's 1200 × 849 pixel coordinates.
 import * as THREE from '../vendor/three.webgpu.min.js';
+import {makeRig, motionAt} from './rig.js';
 
 const W = 1200, H = 849;
 const {Fn, vec2, vec3, uniform, texture, uv, mix, sin, cos, dot,
-  length, exp, normalize, max, pow, clamp, oneMinus, If} = THREE.TSL;
-const smooth = THREE.MathUtils.smoothstep;
-const bell = (x, y, cx, cy, rx, ry) => Math.exp(-(((x-cx)/rx)**2 + ((y-cy)/ry)**2));
+  length, exp, normalize, max, pow, clamp, oneMinus, step, fract, abs, If} = THREE.TSL;
 
-// Store flex once in rest space. Several petal tips share one calyx, but each
-// has its own leverage. The little forward-facing flower has a shorter stroke.
-function makeRig(box, flowers) {
-  const [left, top, width, height] = box;
-  const geo = new THREE.PlaneGeometry(width, height, Math.ceil(width/9), Math.ceil(height/9));
-  const pos = geo.getAttribute('position');
-  pos.setUsage(THREE.DynamicDrawUsage);
-  const rest = pos.array.slice();
-  const weights = [];
-  for (let i=0; i<pos.count; i++) {
-    const x = left+width/2+rest[3*i], y = top+height/2-rest[3*i+1];
-    const figure = bell(x,y,688,292,257,270) + .72*bell(x,y,722,650,200,152);
-    const hair = bell(x,y,704,480,110,155);
-    const chest = bell(x,y,581,294,113,82);
-    const edge = smooth(Math.min(x,W-x,y,H-y),0,50);
-    const weight = {x, y, depth:edge*figure, hair, chest};
-    if (flowers) {
-      const low = (1-smooth(x,292,352))*smooth(y,205,247);
-      const right = smooth(x,379,438);
-      const cx = (1-low)*(362+82*right)+low*288;
-      const cy = (1-low)*(254-36*right)+low*272;
-      const radius = Math.hypot(x-cx,y-cy);
-      // The shared stem at the cuff remains registered to the painting.
-      const sleeve = smooth(Math.hypot(x-374,y-282),9,57);
-      const backPetal = 1-.68*bell(x,y,508,145,25,28);
-      const hinge = smooth(radius,6,116-60*low)*sleeve*backPetal;
-      weight.stretch = (x-cx)*hinge;
-      weight.lift = (cy-y)*hinge;
-      weight.tip = hinge;
-      weight.phase = low*1.13 + right*.74 + (x-cx)*.004;
-    }
-    weights.push(weight);
-  }
-  function pose(time, tx, ty) {
-    const breath = Math.sin(time*1.24), trailing = Math.sin(time*1.24-.54);
-    for (let i=0; i<weights.length; i++) {
-      const w = weights[i];
-      let dx = tx*w.depth + 2.75*trailing*w.hair;
-      let dy = ty*w.depth + breath*(1.8*w.chest+.75*w.hair);
-      if (flowers) {
-        const cycle = time*(2*Math.PI/5.6)+w.phase;
-        const open = Math.sin(cycle);
-        const lag = Math.sin(cycle-.68);
-        dx += (.19*w.stretch+.061*w.lift)*open + 5.1*w.tip*lag + tx*.28*w.tip;
-        dy += .085*w.lift*open + .033*w.stretch*lag + ty*.24*w.tip;
-      }
-      pos.array[3*i] = rest[3*i]+dx;
-      pos.array[3*i+1] = rest[3*i+1]+dy;
-    }
-    pos.needsUpdate = true;
-  }
-  return {geo, pose};
-}
-
-function waterPaint(art, mask, time, impact, drops) {
+// Red and green store the signed direction of the local brushstrokes. Blue
+// limits both refraction and specular highlights to the two painted pools.
+function waterPaint(art,mask,time,impact,drops) {
   return Fn(()=>{
     const at=uv(), p=vec2(at.x,oneMinus(at.y)).mul(vec2(W,H));
     const cover=texture(mask,at);
     const painted=texture(art,at).rgb.toVar();
     If(cover.b.greaterThan(.004),()=>{
-      const q=p.mul(vec2(1,1.64));
-      const a=dot(q,vec2(.047,.086)).add(sin(q.x.mul(.026)).mul(1.5)).sub(time.mul(2.15));
-      const b=dot(q,vec2(-.061,.071)).add(time.mul(1.77));
-      const slope=vec2(cos(a).mul(.65).sub(cos(b).mul(.37)),
-        cos(b).mul(.58).add(cos(a).mul(.42))).toVar();
-      for(const drop of drops){
-        const delta=q.sub(drop.xy.mul(vec2(1,1.64))), radius=max(length(delta),.1);
-        const age=impact.sub(drop.z), front=radius.sub(age.mul(144));
-        const envelope=exp(front.mul(front).mul(-.00071).sub(age.mul(.97)));
-        const crest=envelope.mul(cos(front.mul(.229))).mul(4.4);
-        slope.addAssign(delta.div(radius).mul(crest));
+      const right=step(600,p.x);
+      const along=mix(normalize(vec2(1,1.28)),normalize(vec2(1,-.45)),right);
+      const across=vec2(along.y.negate(),along.x);
+      const ink=cover.rg.mul(255).sub(128).div(123);
+      const tangent=normalize(mix(along,ink,cover.b));
+      const side=vec2(tangent.y.negate(),tangent.x);
+      // Phase is continuous over each pool. Only the sampling direction
+      // varies per texel, so a curved stroke cannot tear the wave front.
+      const path=dot(p,along), bank=dot(p,across);
+      const speed=mix(1,.52,right);
+      const seconds=time.mul(speed);
+      const swell=path.mul(.086).add(sin(bank.mul(.043)).mul(1.26)).sub(seconds.mul(1.88));
+      const eddy=path.mul(.144).sub(seconds.mul(2.72)).add(bank.mul(.067));
+      const slope=vec2(cos(swell).mul(.58).add(cos(eddy).mul(.29)),
+        sin(eddy).mul(.24).add(sin(swell).mul(.27))).toVar();
+
+      // The advancing wave packet drifts downstream. Project the distance
+      // into the artwork's two oblique planes before computing its normals.
+      const flatten=mix(1.58,2.18,right);
+      for(const drop of drops) {
+        const age=impact.sub(drop.z);
+        const delta=p.sub(drop.xy);
+        const drift=age.mul(speed).mul(21);
+        const d=vec2(dot(delta,along).sub(drift),dot(delta,across).mul(flatten));
+        const radius=max(length(d),.1);
+        const front=radius.sub(age.mul(139));
+        const envelope=exp(front.mul(front).mul(-.00066).sub(age.mul(1.03)));
+        const crest=envelope.mul(cos(front.mul(.221))).mul(4.6);
+        slope.addAssign(d.div(radius).mul(crest));
       }
-      const stream=sin(p.y.mul(.13).sub(p.x.mul(.082)).sub(time.mul(3.3)))
-        .mul(cover.r);
-      const offset=slope.mul(vec2(2.8,-2.4)).add(vec2(stream,stream.negate()).mul(1.7));
-      const reflection=texture(art,at.add(offset.div(vec2(W,H)))).rgb;
-      const normal=normalize(vec3(slope.x.mul(.24),slope.y.mul(.22),1));
-      const gloss=pow(max(dot(normal,normalize(vec3(-.15,.19,1))),0),108);
-      const crest=clamp(slope.y.mul(.09),0,.20);
-      const shine=vec3(.87,.75,.56).mul(gloss.mul(.23)).add(vec3(.14,.32,.49).mul(crest));
+
+      const bend=tangent.mul(slope.x).add(side.mul(slope.y));
+      const offset=bend.mul(vec2(3.3,-2.8)).mul(cover.b).div(vec2(W,H));
+      // Advect the bright streaks in two staggered passes so a phase wrap
+      // is invisible. The quieter mirror at the right gets a shorter stroke.
+      const phase=fract(seconds.mul(.83).add(sin(bank.mul(.061)).mul(.063)));
+      const travel=tangent.mul(vec2(1/W,-1/H)).mul(mix(12,3.5,right)).mul(cover.b);
+      const sample=f=>texture(art,at.add(offset).sub(travel.mul(f.sub(.5)))).level(0).rgb;
+      const moving=mix(sample(phase),sample(fract(phase.add(.5))),abs(phase.mul(2).sub(1)));
+      const reflection=mix(texture(art,at.add(offset)).level(0).rgb,moving,.63);
+      const normal=normalize(vec3(bend.mul(.235),1));
+      const gloss=pow(max(dot(normal,normalize(vec3(-.16,.18,1))),0),112);
+      const crest=clamp(slope.y.mul(.09),0,.21);
+      const shine=vec3(.92,.78,.6).mul(gloss.mul(.24)).add(vec3(.13,.28,.48).mul(crest));
       painted.assign(mix(painted,reflection.add(shine),cover.b));
     });
     return painted;
@@ -96,8 +67,10 @@ function waterPaint(art, mask, time, impact, drops) {
 export async function lilies() {
   const loader = new THREE.TextureLoader();
   const load = filename => loader.loadAsync(new URL(filename,import.meta.url).href);
-  const [ground, blossoms, mask] = await Promise.all(['ground.webp','lilies.webp','water.png'].map(load));
-  ground.colorSpace=blossoms.colorSpace=THREE.SRGBColorSpace;
+  const [ground,blossoms,curls,mask]=await Promise.all(
+    ['ground.webp?v=curls','lilies.webp','curls.webp','water.png?v=flow'].map(load)
+  );
+  ground.colorSpace=blossoms.colorSpace=curls.colorSpace=THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-W/2,W/2,H/2,-H/2,.1,100);
   camera.position.z=8;
@@ -111,20 +84,26 @@ export async function lilies() {
     const light=vec3(.49,.49,.58).add(vec3(.97,.82,.65).mul(falloff));
     return mix(color,color.mul(light),lightMix);
   }
-  const baseBox=[0,0,W,H], flowerBox=[200,75,350,245];
-  const baseRig=makeRig(baseBox,false), flowerRig=makeRig(flowerBox,true);
+  const baseRig=makeRig([0,0,W,H],'ground');
   const baseMat=new THREE.MeshBasicNodeMaterial({toneMapped:false});
   baseMat.colorNode=lit(waterPaint(ground,mask,time,impact,drops),uv().mul(2).sub(1));
-  const flowerMat=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false,toneMapped:false});
-  const petal=texture(blossoms);
-  const flowerUV=uv().mul(vec2(flowerBox[2]/W,flowerBox[3]/H))
-    .add(vec2(flowerBox[0]/W,1-(flowerBox[1]+flowerBox[3])/H));
-  flowerMat.colorNode=lit(petal.rgb,flowerUV.mul(2).sub(1));
-  flowerMat.opacityNode=petal.a;
-  const base=new THREE.Mesh(baseRig.geo,baseMat);
-  const bloom=new THREE.Mesh(flowerRig.geo,flowerMat);
-  bloom.position.set(flowerBox[0]+flowerBox[2]/2-W/2,H/2-flowerBox[1]-flowerBox[3]/2,1);
-  scene.add(base,bloom);
+  scene.add(new THREE.Mesh(baseRig.geo,baseMat));
+
+  function foreground(part,art,box) {
+    const [x,y,w,h]=box;
+    const rig=makeRig(box,part);
+    const material=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false,toneMapped:false});
+    const pigment=texture(art);
+    const location=uv().mul(vec2(w/W,h/H)).add(vec2(x/W,1-(y+h)/H));
+    material.colorNode=lit(pigment.rgb,location.mul(2).sub(1));
+    material.opacityNode=pigment.a;
+    const mesh=new THREE.Mesh(rig.geo,material);
+    mesh.position.set(x+w/2-W/2,H/2-y-h/2,1);
+    scene.add(mesh);
+    return rig;
+  }
+  const flowers=foreground('flowers',blossoms,[200,75,350,245]);
+  const hair=foreground('curls',curls,[630,290,240,242]);
 
   // Look up the real painted water mask so a tap on a shoe or the frame
   // lands at the closest visible part of the pool.
@@ -154,8 +133,10 @@ export async function lilies() {
     if(!paused)time.value+=dt;
     impact.value+=dt;
     tilt.lerp(target,still||paused?1:1-Math.exp(-10*dt));
-    baseRig.pose(time.value,tilt.x,tilt.y);
-    flowerRig.pose(time.value,tilt.x,tilt.y);
+    const motion=motionAt(time.value,tilt);
+    baseRig.pose(motion);
+    flowers.pose(motion);
+    hair.pose(motion);
     renderer.render(scene,camera);
     return impact.value-last<3.8;
   }

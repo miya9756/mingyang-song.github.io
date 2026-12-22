@@ -59,7 +59,7 @@
       </div>
     </section>
 
-    <section class="catalogue" aria-labelledby="works-heading">
+    <aside class="catalogue">
       <nav class="works-nav" aria-label="Interactive illustrations">
         <h2>Illustrations</h2>
         <ul class="plates">
@@ -67,22 +67,13 @@
           <li><a href="lilies/"><img src="lilies/print.webp" alt=""><span>Untitled (Lilies)<small>2026</small></span></a></li>
         </ul>
       </nav>
-      <h2 id="works-heading">Paintings</h2>
-      <p class="intro">Select a painting to look closer.</p>
-      <ol class="plates">
-        <li><a href="paintings/grossmunster.webp" data-work="grossmunster" data-med="photograph, repainted · Zürich"><img src="paintings/grossmunster.webp" crossorigin alt="Zurich’s twin cathedral towers reflected in the blue Limmat."><span>The Grossmünster from the Limmat</span></a></li>
-        <li><a href="paintings/snow.webp" data-work="snow"><img src="paintings/snow.webp" crossorigin alt="A snow-covered path under bare trees and a pink dusk sky."><span>Snow at Dusk</span></a></li>
-        <li><a href="paintings/ridge.webp" data-work="ridge"><img src="paintings/ridge.webp" crossorigin alt="Sunlight breaks through clouds above a jagged mountain ridge."><span>Cloud Over the Ridge</span></a></li>
-        <li><a href="paintings/wisteria.webp" data-work="wisteria"><img src="paintings/wisteria.webp" crossorigin alt="Purple wisteria casts shadows on a sunlit courtyard wall."><span>Wisteria on a Courtyard Wall</span></a></li>
-        <li><a href="paintings/storm.webp" data-work="storm"><img src="paintings/storm.webp" crossorigin alt="A dark blue storm rolls over the city against a bright yellow horizon."><span>Storm Over the City</span></a></li>
-      </ol>
-    </section>
+    </aside>
   </div>
 
   <section class="notes" aria-labelledby="notes-title">
     <h2 id="notes-title">Artist’s note</h2>
     <div>
-      <p>The light and water come from <a href="https://www.pixiv.net/artworks/113329102" target="_blank" rel="noopener">my illustration, <i>2023</i></a>. These five paintings are my own photographs, repainted with <a href="https://miya9756.github.io/Oil-Paint-Tuner/" target="_blank" rel="noopener">Oil Paint Tuner</a>.</p>
+      <p>The light and water come from <a href="https://www.pixiv.net/artworks/113329102" target="_blank" rel="noopener">my illustration, <i>2023</i></a>.</p>
       <p class="credit">The illustration follows the contours of a relief sculpted in Blender. A custom shader moves the gold reflections across the water. The piece runs in <a href="https://threejs.org/">three.js</a> on <a href="https://www.w3.org/TR/webgpu/">WebGPU</a>, with a WebGL2 fallback. AI contributor GPT-6 Astra (via Codex) worked on the relief, lighting, and animation under my artistic direction.</p>
     </div>
   </section>
@@ -90,18 +81,6 @@
 
 <footer class="measure"><a href="../">← Back to the museum</a><small>© 2026 Mingyang Song · All rights reserved. Third-party code remains under its own licence.</small><span id="backend" hidden></span></footer>
 
-<dialog id="print-view" aria-labelledby="print-title">
-  <div class="print-wrap">
-    <button id="close-print" type="button" autofocus>Close <span aria-hidden="true">×</span></button>
-    <img id="print-image" crossorigin alt="">
-    <div class="print-footer">
-      <div aria-live="polite"><span class="micro" id="print-count"></span><h2 id="print-title"></h2><p id="print-medium"></p></div>
-      <div class="turn"><button type="button" id="prev-print" aria-label="Previous painting">←</button><button type="button" id="next-print" aria-label="Next painting">→</button></div>
-    </div>
-  </div>
-</dialog>
-<script src="catalogue.js" defer></script>
-
-<script type="module" src="viewer.js"></script>
+<script type="module" src="viewer.js?v=sway"></script>
 </body>
 </html>

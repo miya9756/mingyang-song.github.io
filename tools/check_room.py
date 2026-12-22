@@ -9,10 +9,12 @@ ROOM = Path(__file__).resolve().parents[1] / 'misc/museum/room'
 
 
 class Illustration(HTMLParser):
-    def __init__(self):
+    def __init__(self, directory):
         super().__init__()
         self.ids = set()
-        self.paintings = set()
+        self.directory = directory
+        self.exhibits = set()
+        self.in_navigation = False
         self.canvases = []
 
     def handle_starttag(self, tag, attrs):
@@ -23,27 +25,38 @@ class Illustration(HTMLParser):
         if tag == 'canvas':
             self.canvases.append(attrs['id'])
         if tag in ('img', 'script') and 'src' in attrs:
-            assert (ROOM / attrs['src']).is_file(), attrs['src']
+            source = attrs['src'].partition('?')[0]
+            assert (self.directory / source).is_file(), source
         if attrs.get('id') == 'poster':
             assert 'hidden' not in attrs and attrs.get('alt')
-            assert attrs['src'] == 'lamplight.webp'
-        if 'data-work' in attrs:
-            assert (ROOM / attrs['href']).is_file(), attrs['href']
-            self.paintings.add(attrs['data-work'])
+            expected = 'lamplight.webp' if self.directory == ROOM else 'print.webp'
+            assert attrs['src'] == expected
+        if tag == 'nav' and 'works-nav' in attrs.get('class', '').split():
+            self.in_navigation = True
+        if tag == 'a' and self.in_navigation:
+            self.exhibits.add((self.directory / attrs['href']).resolve())
+
+    def handle_endtag(self, tag):
+        if tag == 'nav':
+            self.in_navigation = False
 
 
-def check_page():
-    page = Illustration()
-    source = (ROOM / 'index.html').read_text(encoding='utf-8')
+def check_page(directory):
+    page = Illustration(directory)
+    source = (directory / 'index.html').read_text(encoding='utf-8')
     page.feed(source)
     page.close()
     assert page.canvases == ['gl']
-    assert {'poster', 'pause', 'relight', 'lift', 'reset', 'expand', 'print-view'} <= page.ids
+    assert {'poster', 'pause', 'relight', 'lift', 'reset', 'expand'} <= page.ids
     assert '3D salon' not in source and 'walk-toggle' not in page.ids
-    assert page.paintings == {'snow', 'storm', 'ridge', 'wisteria', 'grossmunster'}
-    for module in ('lamplight.js', 'lighting.js', 'vendor/three.webgpu.min.js', 'vendor/three.core.min.js'):
-        assert (ROOM / module).is_file(), module
-    print(f'Illustration, still image and {len(page.paintings)} paintings OK')
+    assert page.exhibits == {ROOM, ROOM / 'lilies'}
+    assert 'print-view' not in page.ids and 'data-work' not in source
+    for asset in ('viewer.js', 'room.css', 'lamplight.js', 'lighting.js',
+                  'lilies/animation.js', 'lilies/rig.js', 'lilies/curls.webp',
+                  'lilies/ground.webp', 'lilies/lilies.webp', 'lilies/water.png',
+                  'vendor/three.webgpu.min.js', 'vendor/three.core.min.js'):
+        assert (ROOM / asset).is_file(), asset
+    print(f'{directory.name}: poster, controls and navigation OK')
 
 
 def check_relief():
@@ -64,5 +77,6 @@ def check_relief():
 
 
 if __name__ == '__main__':
-    check_page()
+    check_page(ROOM)
+    check_page(ROOM / 'lilies')
     check_relief()

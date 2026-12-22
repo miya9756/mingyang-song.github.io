@@ -1,7 +1,7 @@
 // The drawing doubles as a still print while the relief and shaders load.
 const $=id=>document.getElementById(id);
 const panel=document.querySelector('.illustration'),stage=panel.querySelector('.stage');
-const canvas=$('gl'),poster=$('poster'),statusEl=$('status'),printView=$('print-view');
+const canvas=$('gl'),poster=$('poster'),statusEl=$('status');
 const toolbar=panel.querySelector('.transport'),rail=panel.querySelector('.rail');
 const labelEl=$('label'),resetBtn=$('reset'),backendEl=$('backend');
 const lightBtn=$('relight'),lightBar=$('light-bar'),lift=$('lift');
@@ -15,12 +15,12 @@ let frameId=0,previous=0,drag=null,tilted=false,movingLight=false;
 let lampX=-.15,lampY=.7;
 
 function requestDraw(){
-  if(ready && visible && !frameId && !document.hidden && !printView?.open)
+  if(ready && visible && !frameId && !document.hidden)
     frameId=requestAnimationFrame(frame);
 }
 function frame(now){
   frameId=0;
-  if(!ready || !visible || document.hidden || printView?.open){previous=0;return;}
+  if(!ready || !visible || document.hidden){previous=0;return;}
   const dt=previous?Math.min(.05,Math.max(0,(now-previous)/1000)):0;
   previous=now;
   try{
@@ -197,7 +197,7 @@ canvas.addEventListener('keydown',e=>{
 async function boot(){
   statusEl.hidden=false;
   const [THREE,makeArtwork]=await Promise.all([
-    import('./vendor/three.webgpu.min.js'),lilyPlate ? import('./lilies/animation.js').then(m=>m.lilies) : import('./lamplight.js?v=illustration').then(m=>m.lamplight)
+    import('./vendor/three.webgpu.min.js'),lilyPlate ? import('./lilies/animation.js?v=sway').then(m=>m.lilies) : import('./lamplight.js?v=illustration').then(m=>m.lamplight)
   ]);
   const forceWebGL=new URLSearchParams(location.search).get('backend')==='webgl2';
   renderer=new THREE.WebGPURenderer({canvas,antialias:true,alpha:false,forceWebGL});
@@ -226,6 +226,5 @@ async function boot(){
     }).observe(stage);
   }
   document.addEventListener('visibilitychange',()=>{previous=0;requestDraw();});
-  printView?.addEventListener('close',()=>{previous=0;requestDraw();});
 }
 boot().catch(stillPrint);
