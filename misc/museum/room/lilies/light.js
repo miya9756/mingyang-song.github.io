@@ -69,10 +69,104 @@ function lightGuides() {
   return map;
 }
 
+// The print has no depth buffer. Trace just the overhangs that can cast
+// onto a neighbouring plane. All masks share the moving ground's rest UVs.
+function shadowGuides() {
+  const canvas=document.createElement('canvas');
+  canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation='lighter';
+  function shape(color,path) {
+    ctx.fillStyle=color;
+    ctx.fill(new Path2D(path));
+  }
+  // Brim, watch and the raised lip of the arch.
+  shape('#f00',`M351 538 Q370 531 395 534 L404 493 Q411 449 432 445
+    C462 437 529 462 530 488 L520 531 Q545 526 561 541
+    Q577 555 554 578 Q609 563 648 528 L643 553
+    C587 597 508 614 421 580 Q368 561 351 538 Z
+    M558 316 A25 25 0 1 1 607 326 A25 25 0 1 1 558 316 Z`);
+  // The rails recede behind the book and the lower flower. Taper their
+  // shadows before the crossing so they never land on top of either.
+  function rail(end,path) {
+    const gradient=ctx.createLinearGradient(0,end-68,0,end);
+    gradient.addColorStop(0,'#f00');
+    gradient.addColorStop(1,'#000');
+    shape(gradient,path);
+  }
+  rail(210,'M286 0 L300 0 222 242 208 242 Z');
+  rail(307,'M225 0 L239 0 130 351 116 351 Z');
+  rail(408,'M132 0 L147 0 25 434 10 434 Z');
+  // Forelocks. The blue receiver mask keeps a cast inside its own portrait.
+  shape('#0f0',`M628 152 Q654 113 683 88 L772 44 852 103 805 226
+    L763 251 744 213 Q765 195 765 177 L737 160 773 149
+    Q742 155 718 156 L730 126 722 118 719 106
+    Q686 111 661 153 L652 188 637 184 Z
+    M645 685 Q678 627 718 639 Q675 651 675 686 L700 702
+    695 687 716 710 721 698 733 727 752 736 755 723
+    Q781 720 792 674 L802 705 778 757 703 779 Z`);
+  shape('#00f',`M650 150 Q679 100 721 99 L784 168 756 218 697 234
+    654 205 Z M668 671 Q688 613 777 629 Q818 685 766 732
+    L713 725 674 701 Z`);
+  const map=new THREE.CanvasTexture(canvas);
+  map.colorSpace=THREE.NoColorSpace;
+  return map;
+}
+
 export function lightStudy({lamp,lift,time,lightMix}) {
   const guides=lightGuides();
+  const relief=shadowGuides();
   const source=lamp.mul(vec2(W/2,H/2));
   const height=lift.mul(535).add(185);
+
+  // Offset the blocker toward the lamp. Cap grazing rays so that a brim
+  // never projects onto the other portrait. Only direct light is occluded.
+  function visibility(delta) {
+    const ray=delta.div(height.add(length(delta).mul(.46))).div(vec2(W,H));
+    const sample=(depth,blur)=>texture(relief,uv().add(ray.mul(depth))).level(blur);
+    const here=sample(0,0);
+    const softness=lift.mul(1.3);
+    const brim=sample(25,softness.add(.60)).r.mul(oneMinus(here.r));
+    const fringe=sample(13,softness.add(.22)).g.mul(oneMinus(here.g)).mul(here.b);
+    return oneMinus(max(brim.mul(.86),fringe.mul(.74)).mul(oneMinus(lift.mul(.33))));
+  }
+
+  // Let the key turn across the rounded faces rather than illuminating
+  // both cheeks equally. Move these two normals with their painted features.
+  function portrait(delta) {
+    const p=vec2(uv().x,oneMinus(uv().y)).mul(vec2(W,H));
+    const side=vec2(delta.x,delta.y.negate()).div(height.add(74));
+    function cheek(x,y,rx,ry) {
+      const q=p.sub(vec2(x,y)).div(vec2(rx,ry));
+      const rim=oneMinus(smoothstep(.52,1.26,dot(q,q)));
+      return dot(q,side).mul(rim);
+    }
+    const slope=cheek(706,169,85,86).add(cheek(742,678,78,78));
+    return smoothstep(-.53,.05,slope).mul(.82).add(.18);
+  }
+
+  function illuminate(pigment,groundPlane=false) {
+    return Fn(()=>{
+      const result=pigment.toVar();
+      If(lightMix.greaterThan(0),()=>{
+        const delta=source.sub(positionWorld.xy);
+        const axis=dot(delta,vec2(.80,.60));
+        const radius=lift.mul(310).add(190);
+        const r2=dot(delta,delta).sub(axis.mul(axis).mul(.29)).div(radius.mul(radius));
+        const beam=float(1).div(r2.mul(r2).mul(1.28).add(r2.mul(.46)).add(1));
+        const open=groundPlane ? visibility(delta).mul(portrait(delta)) : float(1);
+        const key=vec3(1.83,1.43,1.07).mul(beam).mul(open);
+        const fill=vec3(.046,.039,.062).add(vec3(.14,.14,.17).mul(lift));
+        const lit=pigment.mul(fill.add(key));
+        // Roll warm whites into the paper without clipping the petal lines.
+        const over=max(lit.sub(.68),vec3(0));
+        const mapped=lit.sub(over).add(over.div(over.mul(3.125).add(1)));
+        result.assign(mix(pigment,mapped,lightMix));
+      });
+      return result;
+    })();
+  }
 
   // A narrow band rides on the existing painted highlights. Projecting the
   // deformed vertex relative to its rest point couples the band to strand swing.
@@ -141,23 +235,29 @@ export function lightStudy({lamp,lift,time,lightMix}) {
     })();
   }
 
-  // A second draw of the animated petals casts their exact silhouette.
-  // Tips stand farther off the curtain than the stem and cast softer edges.
-  function flowerShadow(mesh,blossoms) {
+  // Use the same posed vertices for the object and its cast. The petal tips
+  // lift away from the curtain, while the curls lie closer to the sleeve.
+  function castShadow(mesh,art,part) {
+    const flower=part==='flowers';
     const material=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false,toneMapped:false});
-    const elevation=smoothstep(.08,.97,uv().y).mul(.71).add(.29);
+    const elevation=smoothstep(.08,.97,flower?uv().y:oneMinus(uv().y)).mul(.71).add(.29);
     const world=positionGeometry.xy.add(vec2(mesh.position.x,mesh.position.y));
     const away=world.sub(source);
-    const projection=elevation.mul(53).div(height.add(length(away).mul(.84)));
+    const projection=elevation.mul(flower?53:23).div(height.add(length(away).mul(.84)));
     material.positionNode=positionGeometry.add(vec3(away.mul(projection),0));
-    const soft=elevation.mul(.96).add(lift.mul(.6)).add(1.23);
-    const radius=elevation.mul(3.3).add(1.15);
-    const size=blossoms.image;
-    const alpha=(x,y)=>texture(blossoms,uv().add(vec2(x/size.width,y/size.height).mul(radius))).level(soft).a;
+    const hard=lightMix.mul(oneMinus(lift.mul(.70)));
+    const soft=mix(elevation.mul(.96).add(lift.mul(.6)).add(1.23),elevation.mul(.39),hard);
+    const radius=mix(elevation.mul(3.3).add(1.15),elevation.mul(.74).add(.15),hard);
+    const size=art.image;
+    const alpha=(x,y)=>texture(art,uv().add(vec2(x/size.width,y/size.height).mul(radius))).level(soft).a;
     const blurred=alpha(0,0).mul(.36).add(alpha(-1,0).add(alpha(1,0))
       .add(alpha(0,-1)).add(alpha(0,1)).mul(.16));
-    const strength=lightMix.mul(.125).add(.22).mul(oneMinus(lift.mul(.25)));
-    material.colorNode=vec3(.048,.041,.098);
+    const rest=flower?oneMinus(lift.mul(.25)).mul(.22):float(0);
+    const distance=length(source.sub(positionWorld.xy));
+    const reach=lift.mul(310).add(190);
+    const falloff=oneMinus(smoothstep(.80,2.25,distance.div(reach)).mul(.57));
+    const strength=mix(rest,oneMinus(lift.mul(.37)).mul(flower ? .88 : .74).mul(falloff),lightMix);
+    material.colorNode=mix(vec3(.048,.041,.098),vec3(.003,.002,.005),lightMix);
     material.opacityNode=blurred.mul(strength);
     const shadow=new THREE.Mesh(mesh.geometry,material);
     shadow.position.copy(mesh.position);
@@ -166,5 +266,5 @@ export function lightStudy({lamp,lift,time,lightMix}) {
     return shadow;
   }
 
-  return {ground,hair,flowerShadow};
+  return {ground,hair,illuminate,castShadow};
 }

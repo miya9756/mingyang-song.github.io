@@ -1,7 +1,7 @@
 // The rig is authored in the original print's 1200 × 849 pixel coordinates.
 import * as THREE from '../vendor/three.webgpu.min.js';
 import {makeRig, motionAt} from './rig.js';
-import {lightStudy} from './light.js';
+import {lightStudy} from './light.js?v=chiaroscuro';
 
 const W = 1200, H = 849;
 const {Fn, float, vec2, vec3, uniform, texture, uv, mix, sin, cos, dot,
@@ -94,17 +94,10 @@ export async function lilies() {
   const lamp=uniform(new THREE.Vector2(-.15,.7)), lift=uniform(.41), lightMix=uniform(0);
   const waves=waveField(time,impact,drops);
   const lighting=lightStudy({lamp,lift,time,lightMix});
-  function lit(color, screen) {
-    const dist=screen.sub(lamp).mul(vec2(W/H,1));
-    const spread=lift.mul(.60).add(.16);
-    const falloff=exp(dot(dist,dist).div(spread).negate());
-    const light=vec3(.49,.49,.58).add(vec3(.97,.82,.65).mul(falloff));
-    return mix(color,color.mul(light),lightMix);
-  }
   const baseRig=makeRig([0,0,W,H],'ground');
   const baseMat=new THREE.MeshBasicNodeMaterial({toneMapped:false});
   const water=waterPaint(ground,mask,time,waves,lamp,lift);
-  baseMat.colorNode=lit(lighting.ground(water,waves),uv().mul(2).sub(1));
+  baseMat.colorNode=lighting.illuminate(lighting.ground(water,waves),true);
   scene.add(new THREE.Mesh(baseRig.geo,baseMat));
 
   function foreground(part,art,box) {
@@ -114,11 +107,11 @@ export async function lilies() {
     const pigment=texture(art);
     const location=uv().mul(vec2(w/W,h/H)).add(vec2(x/W,1-(y+h)/H));
     const color=part==='curls'?lighting.hair(pigment.rgb,location):pigment.rgb;
-    material.colorNode=lit(color,location.mul(2).sub(1));
+    material.colorNode=lighting.illuminate(color);
     material.opacityNode=pigment.a;
     const mesh=new THREE.Mesh(rig.geo,material);
     mesh.position.set(x+w/2-W/2,H/2-y-h/2,1);
-    if(part==='flowers')scene.add(lighting.flowerShadow(mesh,art));
+    scene.add(lighting.castShadow(mesh,art,part));
     scene.add(mesh);
     return rig;
   }
@@ -170,7 +163,7 @@ export async function lilies() {
     last=-99;
   }
   return {draw,turn,touch,reset,
-    moveLight(x,y,h){lamp.value.set(x,y);lift.value=h;lightMix.value=.9;},
+    moveLight(x,y,h){lamp.value.set(x,y);lift.value=h;lightMix.value=1;},
     restoreLight(){lamp.value.set(-.15,.7);lift.value=.41;lightMix.value=0;}
   };
 }
