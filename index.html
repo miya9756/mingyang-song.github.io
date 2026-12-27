@@ -29,10 +29,11 @@
      one and pure white in the other. Declare it on every page of this site. */
   :root{color-scheme:light dark;
         --bg:#0e1014;--fg:#e8e6e3;--dim:#c9ccd1;--accent:#7cc4ff;
-        /* --hair, not the old solid --line: a rule drawn on glass has the painting behind it, so
-           it has to be a tint of the text rather than a fixed colour or it disappears over half
-           the frame. Same reason the panels lift with --sheet-cast and not a card shadow. */
+        /* --hair is a tint of the text, not a fixed grey: the masthead's rules are drawn on glass
+           with the painting behind it, where one fixed colour disappears over half the frame. */
         --hair:rgba(255,255,255,.15);--accent-ring:rgba(124,196,255,.5);
+        /* what a card is made of: one opaque step from --bg toward the light, in both themes */
+        --surface:#191d24;--card-cast:0 1px 2px rgba(0,0,0,.5);
         /* THE GRID'S TWO CONSTANTS. --gut is the only gutter on the page and --r is the only
            corner radius. --r is 0 on purpose: hard-edged glass is the Swiss half of this design,
            and one number here is what stops a second radius appearing somewhere and splitting the
@@ -43,10 +44,11 @@
      profile conversion on a wide-gamut screen, so the warmth survived in one browser and not the
      other. Keep any future off-white far enough from #fff to be a colour, not a rounding error. */
   @media(prefers-color-scheme:light){:root{--bg:#f4f2ec;--fg:#16181d;--dim:#464c56;--accent:#0a5599;
-        --hair:rgba(20,18,14,.16);--accent-ring:rgba(10,85,153,.35)}}
+        --hair:rgba(20,18,14,.16);--accent-ring:rgba(10,85,153,.35);
+        --surface:#fffefb;--card-cast:0 1px 2px rgba(30,20,40,.07)}}
   /* THE ONE COLOUR ON THE PAGE: periwinkle -> amber, same in both themes. It is deliberately
-     rationed. It paints the masthead hairline, the rule that draws itself across a band on hover,
-     and that band's numeral - and nothing else. Every card used to take it on its border and its
+     rationed. It paints the painting's bottom edge, the rule that draws itself across a project on
+     hover, that project's numeral, and the one .flag - and nothing else. Every card used to take it on its border and its
      title, which is how four separate hover states ended up competing; one accent that appears in
      one place at a time is what makes it read as a signature rather than as decoration. */
   :root{--grad:linear-gradient(90deg,rgba(110,137,224,1) 0%,rgba(224,163,76,1) 100%)}
@@ -58,70 +60,34 @@
        font:16px/1.6 'Inter',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,Arial,sans-serif;
        -webkit-font-smoothing:antialiased}
 
-  /* ============================ THE BACKDROP PAINTING ============================
-     Full-bleed and fixed behind everything.
-     TWO ASSETS, PICKED BY ORIENTATION, because one cannot be cover-fitted to both a 16:9 desktop
-     and a 9:16 phone without throwing most of it away: `cover` crops the long axis, so the
-     landscape frame would arrive on a phone as a vertical slice of it. `orientation` is the
-     right query rather than a width breakpoint - it asks exactly the question the crop cares
-     about (is the viewport taller than it is wide), so a narrow desktop window gets the portrait
-     frame too. Only the substituted url() is fetched, so the other file never downloads; rotating
-     a phone does cost one fetch.
-     THE PHOTOGRAPHS ARE TONED IN CSS, NOT BAKED, and the two themes pull in opposite directions:
-     light keeps them near their own weight over the paper, dark presses them down into the ink.
-     One asset cannot carry both, which is why the tone stays a runtime token.
-     --art-op AND --art-filter ARE TASTE, NOT LEGIBILITY - the glass panels below carry the text's
-     ground. What is NOT free is changing them without re-measuring --sheet, since the veil is what
-     stands between --dim and whatever the painting does under a panel. */
-  /* --art-ground IS WHAT THE PAINTING IS BLENDED ONTO, AND IT IS ITS OWN LAYER ON PURPOSE.
-     The painting used to composite straight onto the page, i.e. onto --bg - warm paper in light
-     but #0e1014 in dark - so dialling --art-op down washed the picture toward BLACK in dark mode
-     and there was no way to tune that without changing the page's own colour. Now body::before
-     paints the ground and body::after paints the picture over it. Both are fixed, both sit at
-     z-index 0, and neither carries a z-index that could reorder them: they are siblings in tree
-     order, so ::after is on top by definition. .wrap stays at z-index 1 above both.
-     TWO CONSEQUENCES OF A WHITE GROUND IN DARK MODE, both worth knowing before tuning:
-     - It is INERT at --art-op 1, since a `cover` background always fills. It only starts to show
-       as you dial the opacity down, which is exactly when you want to see it.
-     - The ground paints before the JPEG arrives, so dark mode now opens on a white field for as
-       long as the download takes. If that flash bothers you, set the dark --art-ground back to
-       var(--bg) - the light one is near-paper either way and never flashes.
-     And the legibility rule still holds: --art-op / --art-filter / --art-ground are all taste,
-     but the glass veils were measured against what is behind them, so run tools/contrast.py
-     after moving any of the three. Lowering the dark --art-op over a white ground is the one
-     change here that will certainly fail it. */
-  :root{--art-ground:#ffffff;
-        --art-op:1;--art-filter:saturate(1.0) brightness(0.45) contrast(1.0);
-        --art-img:url(assets/zuri_bg.jpg)}
-  /* was `1.`, which is not a valid CSS number - the tokenizer stops at the `1` and leaves a
-     stray `.`, so `opacity:var(--art-op)` was invalid at computed-value time and fell back to
-     the initial value, which happens to be 1. It looked correct and would have quietly ignored
-     any value typed in the same shape. */
-  @media(prefers-color-scheme:light){:root{--art-ground:#ffffff;
-        --art-op:1.0;--art-filter:saturate(0.25) brightness(1.0) contrast(1.2)}}
-  @media(orientation:portrait){:root{--art-img:url(assets/bg_portrait.jpg)}}
-  body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
-        background:var(--art-ground)}
-  body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
-        background:var(--art-img) center/cover no-repeat;
-        opacity:var(--art-op);filter:var(--art-filter)}
+  /* ============================ THE PAINTING ============================
+     IT BELONGS TO THE MASTHEAD, AND THE PROJECTS STAND ON FLAT PAPER. It used to be fixed behind
+     the whole page, where it held both the lightest and the darkest tone on screen and more detail
+     than any card, so every card had to out-shout it - and the glass that kept the text readable
+     also tinted each card with whatever was behind it. That is a property of ANY picture used as a
+     ground, not of one painting, so swapping the file does not fix it; bounding it does.
+     TO REPLACE THE PICTURE, CHANGE --art-img (both of them) AND NOTHING ELSE. Only the masthead's
+     two glass panels sit on it, so re-run tools/contrast.py after, and no project card can move.
+     The tall frame is chosen by width, not by orientation: what decides the crop is the shape of
+     the masthead, which is wide until its grid has collapsed to one column on a phone. */
+  :root{--art-img:url(assets/zuri_bg.jpg);--art-pos:center 34%;--art-filter:brightness(.62)}
+  @media(prefers-color-scheme:light){:root{--art-filter:none}}
+  @media(max-width:600px){:root{--art-img:url(assets/bg_portrait.jpg);--art-pos:center}}
+  .hero{position:relative;overflow:hidden}
+  .hero::before{content:"";position:absolute;inset:0;
+        background:var(--art-img) var(--art-pos)/cover no-repeat;filter:var(--art-filter)}
+  /* the one gradient rule at rest: it is the painting's bottom edge, where the paper begins */
+  .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--grad)}
 
   /* ============================== THE GLASS ==============================
-     THE PAINTING IS THE GROUND AND THE GLASS IS THE GRID. This used to be a single frosted sheet
-     whose job was to hide the painting so that one centred column of text could sit on it. That is
-     inverted here: the sheet is broken into panels placed on a 12-column field, and the gutters
-     between them are where the painting comes through at full strength. Swiss white space becomes
-     painting space, which is a better use of the asset than covering it.
-     THE ONE HARD RULE THAT FALLS OUT OF IT: TEXT ONLY EVER SITS ON GLASS, NEVER IN A GUTTER.
-     Unveiled, --fg measures 1.18:1 over the purple city in light and --dim sits under 4.5:1 across
-     half the frame in dark. No text colour fixes that - the picture runs from a yellow sky to a
-     dark city within one screen, so any single colour fails on one half of it - and
-     contrast-color() cannot help either, since it resolves against a declared colour and never
-     against what is actually painted behind. So every piece of type on this page is inside a
-     .pane, and the one historical exception (the backdrop's date stamp, which was measured white
-     against the picture's dark corner) is now a .pane too, which retires that exception.
-     Five things about the tokens are load-bearing and are carried over unchanged, because they
-     were measured on these two assets:
+     ONLY THE MASTHEAD IS GLASS. Its two panels (.pane) are the only type on this page that stands on
+     the painting; everything below is opaque .card or flat paper, where contrast is just two
+     declared colours. THE HARD RULE THAT IS LEFT: IN THE MASTHEAD, TEXT ONLY EVER SITS ON GLASS.
+     Unveiled, --fg measures 1.18:1 over the purple city, and no text colour fixes that - the
+     picture runs from a yellow sky to a dark city, so any single colour fails on one half of it.
+     contrast-color() cannot help either: it resolves against a declared colour, never against what
+     is actually painted behind.
+     What is load-bearing about the tokens:
      - THE VEIL IS THE LEGIBILITY, THE BLUR IS THE LOOK. --sheet is a translucent --bg and is what
        the contrast is measured on; --sheet-glass only decides whether the show-through reads as
        glass or as a picture at low opacity. That split is why the @supports fallback below has to
@@ -133,19 +99,17 @@
        only the colour. Measured against a plain frosted sheet: chroma spread more than QUADRUPLES
        (5.1 -> 20.7 on the landscape) while luminance spread FALLS (12.3 -> 8.4). Drop either
        function and you get the opposite of what this is for. Dark needs no contrast(), since
-       body::after's brightness has already crushed the range, so its chain is one function shorter.
+       --art-filter's brightness has already crushed the range, so its chain is one function shorter.
      - THE TWO THEMES NEED DIFFERENT VEILS, .64 against .40, and that is not an oversight.
-       body::after presses the painting down in dark, so it arrives closer to --bg and needs less
+       --art-filter presses the painting down in dark, so it arrives closer to --bg and needs less
        covering; in light it arrives at full weight over paper.
      - THE NUMBERS ARE MEASURED, ON THIS PAINTING, THROUGH THIS LAYOUT, BY tools/contrast.py.
        It renders the page twice - once normally, once with every glyph transparent - takes the
        difference as a glyph mask, and computes the ratio against the ground at exactly the pixels
-       the text covers, at every scroll position. Worst run of text: 5.29:1 light (.cta), 5.92:1
-       dark (.topics li); everything else is 6:1 or better and nothing is under AA. Re-run it after
-       changing the photograph, --art-filter, a veil or a text colour - all four move these.
-       For the record, the CARD layout this replaced measured 1.88:1 and 1.90:1 in dark on its
-       .role and h2, the only two things it put on the sheet rather than inside an opaque card.
-       The bug is older than this layout; what this layout did was put ALL the text on glass.
+       the text covers, at every scroll position. Worst run in the masthead over six widths from
+       1920 to 390: 5.88:1 light and 7.35:1 dark, both .topics li. The lowest anywhere on the page
+       is .flag's own ink at 5.65:1. Re-run it after changing the photograph, --art-filter, a veil
+       or a text colour - all four move these.
      - A MID-TONE SECONDARY COLOUR CANNOT WORK ON GLASS, and this is the trap to remember. Contrast
        collapses toward 1:1 whenever the ground's luminance range STRADDLES the text's, and a
        frosted panel over a painting has a wide range by construction. The old --dim (#9aa0a6 dark,
@@ -153,15 +117,12 @@
        because raising the veil moves the ground toward --bg from BOTH sides. --dim had to leave
        the middle instead: #c9ccd1 and #464c56. So on this page secondary text is separated from
        primary by size, tracking and case, and only slightly by colour.
-     - THE DARK CHAIN OMITS contrast() BECAUSE body::after ALREADY CRUSHED THE RANGE - and that
-       premise has to be kept true. --art-filter's dark brightness had drifted to 0.9 when the
-       backdrop was swapped for zuri_bg.jpg, which quietly invalidated it: the sunset came through
-       the veil at full strength, saturate(3.6) amplified it, and the masthead panel rendered as a
-       vivid orange plate with unreadable grey text on it. It is back at 0.45. If you brighten it
-       again, put a contrast() into --sheet-glass's dark chain in the same edit.
+     - THE DARK CHAIN'S saturate() IS LOW ON PURPOSE. At the light theme's 3.6 it amplified the
+       sunset through the veil and the name panel rendered as a vivid orange plate. 1.9 keeps the
+       picture's warmth and leaves the panel dark. It is measured against --art-filter's dark
+       brightness(.62); brighten that and this has to be re-measured with it.
      - THE RIM, THE SHEEN AND THE CAST SHADOW ARE FREE, AND THEY ARE MOST OF THE GLASS. They paint
-       once into a panel's own layer; only the backdrop-filter is resampled as a panel scrolls over
-       the fixed painting. That is also the argument against going further: real edge refraction
+       once into a panel's own layer. That is also the argument against going further: real edge refraction
        needs backdrop-filter:url(#...) with an feDisplacementMap, which Chrome has and Safari and
        Firefox do not - and an unsupported function invalidates the WHOLE declaration, taking the
        blur and therefore the contrast floor with it. Do not add it.
@@ -169,7 +130,7 @@
      amber, the same two colours as --grad, so a panel reads as glass lit from the sunset behind it
      rather than as a grey plate. It is a gradient painted into the border box, so it costs nothing
      beyond what the plain white rim already cost. */
-  :root{--sheet:rgba(14,16,20,.40);--sheet-glass:blur(12px) brightness(.6) saturate(3.6);
+  :root{--sheet:rgba(14,16,20,.40);--sheet-glass:blur(12px) brightness(.6) saturate(1.9);
         --sheet-rim:linear-gradient(148deg,rgba(180,196,255,.30),rgba(255,255,255,.06) 34%,
                     rgba(255,255,255,0) 58%,rgba(255,214,150,.17));
         --sheet-sheen:inset 0 1px 0 rgba(255,255,255,.14),inset 0 26px 34px -32px rgba(255,255,255,.26);
@@ -194,23 +155,23 @@
         background:linear-gradient(var(--sheet),var(--sheet)) padding-box,var(--sheet-rim) border-box;
         box-shadow:var(--sheet-sheen),var(--sheet-cast);
         -webkit-backdrop-filter:var(--sheet-glass);backdrop-filter:var(--sheet-glass)}
-  /* A chip is a small panel - a marginal label, the date stamp. It drops the cast shadow: a
+  /* A chip is a small panel: the date stamp. It drops the cast shadow: a
      56px-tall element throwing a 56px shadow reads as a button, not as a pane of glass. */
   .pane.chip{box-shadow:var(--sheet-sheen)}
 
   /* ================================ THE FIELD ================================
      12 columns, one gutter, and exactly three spans are used by anything on this page:
        1/3   the margin - section labels and nothing else
-       3/13  the field - every band, every image tile, the footer
-       1/13  full width - the masthead block and the masthead rule
+       3/13  the field - every project, the pair of image tiles, contact, the footer
+       1/13  full width - the masthead
      THAT IS THE WHOLE DISCIPLINE, and it is what makes an asymmetric page read as ordered rather
      than as arbitrary. Adding a fourth span is how this turns back into a stack of cards.
-     Auto-placement handles the rows: a chip at 1/3 is followed in the DOM by its first band at
+     Auto-placement handles the rows: a label at 1/3 is followed in the DOM by its first band at
      3/13, which fits beside it on the same row, and every subsequent band drops to a row of its
-     own with the margin left empty for the painting. Nothing needs an explicit grid-row except
+     own with the margin left empty. Nothing needs an explicit grid-row except
      inside .mastrow, which is its own sub-grid for exactly that reason - matching column widths
      without having to hand-place the page's other twenty items around it. */
-  .wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:7vh 30px 7vh;
+  .wrap{max-width:1180px;margin:0 auto;padding:44px 30px 7vh;
         display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
         column-gap:var(--gut);row-gap:22px;align-content:start}
 
@@ -220,7 +181,7 @@
      the name block, the portrait spanning both rows on the right, and the backdrop's caption
      under the name. The empty cell that leaves (columns 5-8 of row 2) is the composed void the
      whole layout is built around; the painting is what fills it. */
-  .mastrow{grid-column:1/13;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
+  .mastrow{position:relative;max-width:1180px;margin:0 auto;padding:7vh 30px 44px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
            column-gap:var(--gut);row-gap:20px}
   .mast{grid-column:1/9;grid-row:1;padding:34px 34px 30px}
   .pcard{grid-column:9/13;grid-row:1/3}
@@ -246,27 +207,28 @@
   /* The backdrop's caption. It used to be fixed to the viewport's bottom-left, standing on the
      painting in the gutter - which needed its own measured white, a text-shadow, and a
      min-width:1150px + landscape guard so it never slid under the sheet. As a module on the grid
-     it needs none of that: it is on glass like everything else, it survives every viewport, and
+     it needs none of that: it is on glass like the name, it survives every viewport, and
      it labels the empty cell beside it instead of floating in a corner. aria-hidden because the
      painting it captions is a CSS background and does not exist for a screen reader. */
   .stamplbl{display:block;font-size:.62rem;font-weight:600;letter-spacing:.2em;text-transform:uppercase;
             color:var(--dim);margin-bottom:.5em}
   .stamptxt{display:block;font-size:.78rem;letter-spacing:.06em;color:var(--fg);line-height:1.5}
-  /* THE ONE GRADIENT HAIRLINE ON THE PAGE. Full width, under the masthead, 1px. */
-  .rule{grid-column:1/13;height:1px;background:var(--grad);margin:12px 0 14px}
-
   /* ------------------------------ marginal labels ------------------------------ */
   /* The Muller-Brockmann move, and the single cheapest thing here: the section heading leaves the
-     content column entirely and becomes a small chip in the margin, appearing once at the start of
-     its section. It is still a real <h2>, so the document outline is unchanged. */
-  h2{grid-column:1/3;margin:0;align-self:start;padding:13px 14px 12px;
+     content column entirely and becomes a small label in the margin, appearing once at the start of
+     its section, on the paper itself and level with the first line inside the card beside it. It is still a real <h2>, so the document outline is unchanged. */
+  h2{grid-column:1/3;margin:0;align-self:start;padding:28px 0 0;
      font-size:.66rem;font-weight:600;letter-spacing:.17em;text-transform:uppercase;color:var(--fg)}
 
   a{color:var(--accent);text-decoration:none}
   a:hover{text-decoration:underline}
 
+  /* THE CARD. Opaque, hairline, square, and the only raised thing on the paper. */
+  .card{position:relative;background:var(--surface);border:1px solid var(--hair);
+        border-radius:var(--r);box-shadow:var(--card-cast)}
+
   /* -------------------------------- project bands -------------------------------- */
-  /* A project is a band, not a card: no rounded box, no drop shadow, no lift on hover. The
+  /* A project is a band across the field: square, flat, no lift on hover. The
      numeral holds the band's own margin column, and the text after it starts at the same x in
      every band on the page - that invariant is the layout. Two body arrangements share it,
      chosen by the teaser's shape rather than by the project. */
@@ -277,7 +239,7 @@
         font-variant-numeric:tabular-nums;transition:color .2s}
   /* The rule draws itself across the top of the band. This is the hover state - it replaces the
      card's translateY, its shadow bloom and its gradient border all at once, and it is a
-     transform, so it stays on the compositor and never touches the glass's veil. */
+     transform, so it stays on the compositor. */
   .band::after{content:"";position:absolute;left:0;top:0;width:100%;height:2px;background:var(--grad);
         transform:scaleX(0);transform-origin:left;transition:transform .34s cubic-bezier(.2,.7,.2,1)}
   .band:hover::after,.band:focus-visible::after{transform:scaleX(1)}
@@ -304,15 +266,15 @@
   /* A painted teaser is an opaque rectangle rather than a diagram on a transparent ground, so it
      takes a hairline to sit in the band instead of reading as a block dropped on it. */
   .fig.paint{border:1px solid var(--hair)}
-  /* A diagram drawn in black ink on a transparent ground vanishes into the dark glass, so dark mode
+  /* A diagram drawn in black ink on a transparent ground vanishes into the dark card, so dark mode
      flips it; light has no rule here and shows the file untouched. hue-rotate puts back the hues
      that invert swaps, so the figure's colour coding survives. .9 rather than 1: black ink lands
-     on about --fg instead of pure white, and the pale plate stays a step lighter than the phone's
-     card instead of becoming a black hole in it. Do not add brightness() to lift the cyan spline -
+     on about --fg instead of pure white, and the plate stays a step lighter than --surface instead
+     of becoming a black hole in the card. Do not add brightness() to lift the cyan spline -
      it clips, which turns the blue labels cyan and the red one white. */
   @media(prefers-color-scheme:dark){.fig.ink{filter:invert(.9) hue-rotate(180deg)}}
-  .band h3{margin:0 0 .5em;font-size:1.32rem;font-weight:600;letter-spacing:-.015em;line-height:1.25}
-  .band p{margin:0;color:var(--dim);font-size:.94rem}
+  .band h3,.grow h3{margin:0 0 .5em;font-size:1.32rem;font-weight:600;letter-spacing:-.015em;line-height:1.25}
+  .band p,.grow p{margin:0;color:var(--dim);font-size:.94rem;text-wrap:pretty}
   .bmeta{display:flex;flex-wrap:wrap;align-items:center;gap:.6em 1.4em}
   .tag{display:inline-flex;align-items:center;font-size:.68rem;font-weight:500;letter-spacing:.13em;
        text-transform:uppercase;color:var(--dim)}
@@ -330,7 +292,7 @@
      so the slow drift loops without a seam. Ink is a fixed near-black in both themes because the
      gradient is theme-independent: 5.4:1 on the periwinkle end (the minimum anywhere along it),
      8.2:1 on the amber. It is a
-     notice, not a fixture - take it off the band once the news is old (CLAUDE.md, grain section). */
+     notice, not a fixture: ONE AT A TIME, on the newest thing, and off once the news is old. */
   .flag{display:inline-block;vertical-align:.24em;margin-left:.55em;padding:.34em .72em .3em;
         border-radius:999px;font-size:.6rem;font-weight:700;letter-spacing:.14em;line-height:1;
         text-transform:uppercase;white-space:nowrap;color:#14161b;
@@ -338,23 +300,39 @@
         animation:flagdrift 6s linear infinite}
   @keyframes flagdrift{to{background-position:-200% 0}}
 
-  /* A THIN BAND hangs under the project it belongs to: no figure, one row, and a hook in the
-     numeral column instead of a number of its own, so the projects after it keep theirs. Same <a>,
-     same self-drawing rule on hover, same single accent (the CTA) - only the weight drops. */
-  .band.thin{padding:15px 30px 16px}
-  .band.thin .bidx{padding-top:.1em}
-  .band.thin .bfield{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 28px}
-  .band.thin h3{margin:0 0 .15em;font-size:1.02rem}
-  .band.thin p{font-size:.88rem}
+  /* ------------------------------ the project group ------------------------------ */
+  /* THREE PROJECTS, ONE CARD, ONE NUMERAL. What groups them is the numeral column: 01 stands once at
+     the top and the column under it stays empty all the way down, while hairlines - drawn only
+     across the text column, never through that margin - separate the rows. No nested boxes, no
+     indents, no second numbering. Every row is .bfield's own split, so its title starts on the same
+     vertical axis as every other project's and its metadata on the one the upright figures use.
+     Each row is its own <a>; the group itself is not a target. */
+  .group{grid-column:3/13;display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:26px;
+         padding:0 30px}
+  .group>.bidx{grid-column:1;grid-row:1;padding-top:24px}
+  .gname{grid-column:2;margin:0;padding:27px 0 17px;font-size:.66rem;font-weight:600;letter-spacing:.17em;
+         text-transform:uppercase;line-height:1.6;color:var(--dim)}
+  .grow{grid-column:2;position:relative;border-top:1px solid var(--hair);padding:21px 0 23px;color:inherit}
+  .grow:hover{text-decoration:none}
+  /* the band's self-drawing rule, laid exactly over the row's hairline */
+  .grow::after{content:"";position:absolute;left:0;top:-1px;width:100%;height:2px;background:var(--grad);
+        transform:scaleX(0);transform-origin:left;transition:transform .34s cubic-bezier(.2,.7,.2,1)}
+  .grow:hover::after,.grow:focus-visible::after{transform:scaleX(1)}
+  /* its own rule: a browser without :has() drops the whole selector list it appears in */
+  .group:has(.grow:hover,.grow:focus-visible)>.bidx{background:var(--grad);
+        -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+  .grow:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+  .grow:hover .cta .arrow,.grow:focus-visible .cta .arrow{transform:translateX(4px)}
+  .grow .bmeta{flex-direction:column;align-items:flex-start;gap:.8em;padding-top:.35em}
+  .grow .fig{grid-column:1/3}
 
   /* --------------------------------- image tiles --------------------------------- */
-  /* Elsewhere. These are the one thing on the page that is not glass - they are filled edge to
-     edge with an image, so they need no veil and would only lose the picture to one. Their text
-     rides a scrim instead, which is why they carry their own light-on-dark colours in both themes.
+  /* Elsewhere. The one card that is a picture edge to edge instead of --surface. Its text
+     rides a scrim, which is why they carry their own light-on-dark colours in both themes.
      The image lives on ::before so the tile can keep a hover treatment of its own. */
   .art{grid-column:3/8;position:relative;overflow:hidden;min-height:210px;padding:20px 22px;
        display:flex;flex-direction:column;justify-content:flex-end;color:#fff;
-       border:1px solid rgba(255,255,255,.16);border-radius:var(--r);box-shadow:var(--sheet-cast)}
+       border:1px solid var(--hair);border-radius:var(--r);box-shadow:var(--card-cast)}
   .art.right{grid-column:8/13}
   .art:hover{text-decoration:none}
   .art::before{content:"";position:absolute;inset:0;z-index:0;
@@ -400,12 +378,13 @@
   /* ================================ RESPONSIVE ================================
      One structural breakpoint and one performance breakpoint, and they are different questions.
      900px is where the field stops working: below it the prose column in a band falls under about
-     42 characters, so the whole page collapses to a single column, the marginal chips become
-     full-width bars and the numerals move above their titles. */
+     42 characters, so the whole page collapses to a single column, the marginal labels stand above
+     their sections and the numerals move above their titles. */
   @media(max-width:900px){
-    .wrap{grid-template-columns:1fr;row-gap:16px;padding:5vh 18px 6vh}
-    .mastrow,.mast,.pcard,.stampmod,.rule,h2,.band,.art,.art.right,.contact,footer{grid-column:1}
-    .mastrow{grid-template-columns:1fr;row-gap:16px}
+    .wrap{grid-template-columns:1fr;row-gap:16px;padding:30px 18px 6vh}
+    .mast,.pcard,.stampmod,h2,.band,.group,.art,.art.right,.contact,footer{grid-column:1}
+    .mastrow{grid-template-columns:1fr;row-gap:16px;padding:5vh 18px 30px}
+    h2{padding:14px 0 0}
     .mast,.pcard,.stampmod{grid-row:auto}
     .mast{padding:26px 22px 24px}
     .pcard{justify-self:start;max-width:210px;min-height:0}
@@ -419,19 +398,21 @@
     .band.banner .bmeta{flex-direction:row;align-items:center;gap:.6em 1.4em}
     .band.split .bmeta{padding-top:0}
     .band.split .fig{max-height:none;width:100%;max-width:280px}
-    .band.thin{padding:15px 22px 16px}
-    .band.thin .bidx{display:none}
-    .band.thin .bfield{grid-template-columns:1fr}
+    .group{grid-template-columns:auto minmax(0,1fr);column-gap:14px;padding:0 22px}
+    .group>.bidx{padding-top:16px}
+    .gname{padding:19px 0 14px}
+    .grow{grid-column:1/3}
+    .grow .fig,.grow .btext,.grow .bmeta{grid-column:1}
+    .grow .bfield{gap:14px}
+    .grow .bmeta{flex-direction:row;align-items:center;gap:.6em 1.4em;padding-top:0}
     .contact,footer{padding-left:22px;padding-right:22px}
     .art{min-height:180px}
   }
-  /* 700px is the other question. One frosted sheet became roughly nine panels, and a
-     backdrop-filter is resampled every frame it scrolls over a fixed background - so the cost went
-     up with the panel count on exactly the devices least able to pay it. Below this width the
-     filter is dropped and the veil is raised to the values the @supports fallback already uses,
-     which is a path this page's contrast was measured on rather than a new one. THIS THRESHOLD IS
-     A GUESS AND HAS NOT BEEN PROFILED ON A REAL PHONE - if scrolling is smooth on device, lower
-     it or delete the block; if a tablet stutters, raise it. */
+  /* 700px is the other question. A backdrop-filter costs most on the devices least able to pay it,
+     so below this width it is dropped and the veil raised to the values the @supports fallback
+     already uses. It dates from when nine panels scrolled over a fixed painting; only the
+     masthead's two are left and they scroll with it, so this may no longer be needed. It HAS NOT
+     BEEN PROFILED ON A REAL PHONE either way - try deleting it on device before keeping it. */
   @media(max-width:700px){
     .pane{-webkit-backdrop-filter:none;backdrop-filter:none}
     :root{--sheet:rgba(14,16,20,.86)}
@@ -440,17 +421,17 @@
 
   /* Everything that moves is switched off here, in the same edit that added it. */
   @media(prefers-reduced-motion:reduce){
-    .band::after,.bidx,.cta .arrow,.cval,.art::before{transition:none}
-    .band:hover::after,.band:focus-visible::after{transform:none}
-    .band:hover .cta .arrow,.band:focus-visible .cta .arrow{transform:none}
+    .band::after,.grow::after,.bidx,.cta .arrow,.cval,.art::before{transition:none}
+    .band:hover::after,.band:focus-visible::after,.grow:hover::after,.grow:focus-visible::after{transform:none}
+    .band:hover .cta .arrow,.band:focus-visible .cta .arrow,
+    .grow:hover .cta .arrow,.grow:focus-visible .cta .arrow{transform:none}
     .art:hover::before,.art:focus-visible::before{transform:none}
     .live,.flag{animation:none}
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-
+<header class="hero">
   <div class="mastrow">
     <div class="mast pane">
       <h1>Mingyang<br>Song</h1>
@@ -473,43 +454,60 @@
     </div>
   </div>
 
-  <div class="rule" aria-hidden="true"></div>
+</header>
 
-  <h2 class="pane chip">Selected Projects</h2>
+<div class="wrap">
+  <h2>Selected Projects</h2>
 
-  <a class="band banner pane" href="projects/smv/">
+  <section class="group card" aria-labelledby="g01">
     <span class="bidx" aria-hidden="true">01</span>
-    <div class="bfield">
-      <img class="fig" src="assets/smv_teaser_alpha.png" width="1156" height="330" decoding="async"
-           alt="Motion-vector visualisation of a dynamic 3D-Gaussian scene: overlapping colourised poses of an animated character, shown for two compression settings side by side.">
-      <div class="btext">
-        <h3>SmoothMotionVectors</h3>
-        <p>Optimizing your content for video codecs in free-view video compression. A compressed 4D Gaussian scene, decoded and rasterized entirely in your browser &mdash; no GPU, no install.</p>
-      </div>
-      <span class="bmeta">
-        <span class="tag"><span class="live" aria-hidden="true"></span>SIGGRAPH &rsquo;26 &middot; Conference Track</span>
-        <span class="cta">Open the live viewer <span class="arrow" aria-hidden="true">&rarr;</span></span>
-      </span>
-    </div>
-  </a>
+    <p class="gname" id="g01">Dynamic 3D compression</p>
 
-  <!-- Hangs under 01 and links out: the player lives in its own repo (miya9756/smv-viewer-prototype)
-       and nothing of it is committed here. See CLAUDE.md. -->
-  <a class="band thin pane" href="https://miya9756.github.io/smv-viewer-prototype/" target="_blank" rel="noopener">
-    <span class="bidx" aria-hidden="true">&#8627;</span>
-    <div class="bfield">
-      <div class="btext">
-        <h3>Viewer prototype</h3>
-        <p>The paper&rsquo;s Neural 3D Video and MeetRoom runs, in a minimal player.</p>
+    <a class="grow" href="projects/smv/">
+      <div class="bfield">
+        <img class="fig" src="assets/smv_teaser_alpha.png" width="1156" height="330" decoding="async"
+             alt="Motion-vector visualisation of a dynamic 3D-Gaussian scene: overlapping colourised poses of an animated character, shown for two compression settings side by side.">
+        <div class="btext">
+          <h3>SmoothMotionVectors</h3>
+          <p>Optimizing your content for video codecs in free-view video compression. A compressed 4D Gaussian scene, decoded and rasterized entirely in your browser &mdash; no GPU, no install.</p>
+        </div>
+        <span class="bmeta">
+          <span class="tag"><span class="live" aria-hidden="true"></span>SIGGRAPH &rsquo;26 &middot; Conference Track</span>
+          <span class="cta">Open the live viewer <span class="arrow" aria-hidden="true">&rarr;</span></span>
+        </span>
       </div>
-      <span class="bmeta">
-        <span class="tag"><span class="live" aria-hidden="true"></span>42 scenes</span>
-        <span class="cta">Open the player <span class="arrow" aria-hidden="true">&rarr;</span></span>
-      </span>
-    </div>
-  </a>
+    </a>
 
-  <a class="band split pane" href="projects/spdef/">
+    <!-- The next two link out: each lives in its own repo and nothing of either is committed here
+         (miya9756/smv-viewer-prototype, miya9756/trajectory-encoder-agent). See CLAUDE.md. -->
+    <a class="grow" href="https://miya9756.github.io/smv-viewer-prototype/" target="_blank" rel="noopener">
+      <div class="bfield">
+        <div class="btext">
+          <h3>Viewer prototype</h3>
+          <p>The paper&rsquo;s Neural 3D Video and MeetRoom runs, in a minimal player.</p>
+        </div>
+        <span class="bmeta">
+          <span class="tag"><span class="live" aria-hidden="true"></span>42 scenes</span>
+          <span class="cta">Open the player <span class="arrow" aria-hidden="true">&rarr;</span></span>
+        </span>
+      </div>
+    </a>
+
+    <a class="grow" href="https://miya9756.github.io/trajectory-encoder-agent/" target="_blank" rel="noopener">
+      <div class="bfield">
+        <div class="btext">
+          <h3>Trajectory Encoder Agent <span class="flag">New</span></h3>
+          <p>Moving points and meshes, compressed within an error you choose. It tries several encoders, checks every decoded point against your bound, and keeps the smallest file that passes.</p>
+        </div>
+        <span class="bmeta">
+          <span class="tag"><span class="live" aria-hidden="true"></span>Paper &middot; Code</span>
+          <span class="cta">Explore the results <span class="arrow" aria-hidden="true">&rarr;</span></span>
+        </span>
+      </div>
+    </a>
+  </section>
+
+  <a class="band split card" href="projects/spdef/">
     <span class="bidx" aria-hidden="true">02</span>
     <div class="bfield">
       <div class="btext">
@@ -525,13 +523,13 @@
     </div>
   </a>
 
-  <a class="band banner pane" href="projects/grain/">
+  <a class="band banner card" href="projects/grain/">
     <span class="bidx" aria-hidden="true">03</span>
     <div class="bfield">
       <img class="fig" src="assets/grain_teaser.png" width="788" height="256" decoding="async"
            alt="The same photograph of a palm-lined shore three times: clean, then with a Pixel phone's ISO 3200 sensor noise, fine and coloured, then with film grain, coarser, monochrome and softer. Both noisy versions come from the same model.">
       <div class="btext">
-        <h3>Parametric Gaussian Noise Mixer <span class="flag">Updated</span></h3>
+        <h3>Parametric Gaussian Noise Mixer</h3>
         <p>Camera noise and film grain from one explicit model &mdash; a convolution that correlates Gaussian noise across pixels and colours, and a lookup that turns it into the residual a real sensor or film stock leaves. Regrain your own photographs in the browser, read the code, or play with the math.</p>
       </div>
       <span class="bmeta">
@@ -541,7 +539,7 @@
     </div>
   </a>
 
-  <a class="band split pane" href="projects/tempformer/">
+  <a class="band split card" href="projects/tempformer/">
     <span class="bidx" aria-hidden="true">04</span>
     <div class="bfield">
       <div class="btext">
@@ -557,7 +555,7 @@
     </div>
   </a>
 
-  <h2 class="pane chip">Elsewhere</h2>
+  <h2>Elsewhere</h2>
 
   <a class="art" href="https://www.pixiv.net/users/40188711" target="_blank" rel="noopener">
     <span class="artlbl">Pixiv</span>
@@ -571,9 +569,9 @@
     <span class="artcta">Have a look <span class="arrow" aria-hidden="true">&rarr;</span></span>
   </a>
 
-  <h2 class="pane chip">Contact</h2>
+  <h2>Contact</h2>
 
-  <div class="contact pane">
+  <div class="contact card">
     <a class="crow" href="mailto:misong9756@gmail.com">
       <span class="clbl">Personal</span>
       <span class="cval">misong9756@gmail.com</span>
@@ -584,7 +582,7 @@
     </a>
   </div>
 
-  <footer class="pane chip">&copy; 2026 Mingyang Song &middot; All rights reserved.</footer>
+  <footer>&copy; 2026 Mingyang Song &middot; All rights reserved.</footer>
 </div>
 </body>
 </html>
