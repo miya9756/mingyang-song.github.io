@@ -33,15 +33,19 @@ PAGES = ["index.html", "projects/smv/index.html", "projects/spdef/index.html",
          "projects/spdef/knots.html", "projects/spdef/knotsplat.html",
          "projects/grain/index.html", "projects/tempformer/index.html",
          "misc/index.html", "misc/museum/index.html",
-         "misc/museum/room/index.html"]
+         "misc/museum/room/index.html", "misc/museum/room/lilies/index.html",
+         "misc/museum/room/madoka/index.html"]
 # JS modules are scanned for asset refs too — the ~31 MB vendor/ wasm is reached from
 # decode_motion.js, not from any page, so a page-only sweep would miss it entirely.
 MODULES = ["projects/smv/decode.js", "projects/smv/decode_motion.js",
            "projects/smv/dequant_worker.js", "projects/smv/sw.js",
            "projects/spdef/traj.js", "projects/spdef/knot_decode.js",
-           "misc/museum/room/water.js", "misc/museum/room/details.js",
-           "misc/museum/room/materials.js", "projects/grain/playground.js",
-           "projects/grain/engine.js", "projects/grain/scene.js"]
+           "misc/museum/room/viewer.js", "misc/museum/room/lamplight.js",
+           "misc/museum/room/lighting.js", "misc/museum/room/lilies/animation.js",
+           "misc/museum/room/lilies/rig.js", "misc/museum/room/lilies/light.js",
+           "misc/museum/room/madoka/animation.js", "misc/museum/room/madoka/rig.js",
+           "projects/grain/playground.js", "projects/grain/engine.js",
+           "projects/grain/scene.js"]
 
 VOID = {"br", "img", "input", "meta", "link", "hr", "source", "area", "base",
         "col", "embed", "param", "track", "wbr"}
@@ -331,7 +335,8 @@ def local_refs(src):
     src = re.sub(r"<!--.*?-->", "", src, flags=re.S)
     out = set()
     for pat in (r'(?:src|href|data-src)="([^"]+)"',
-                r"url\(\s*['\"]?([^'\")]+)",
+                # \b, or a JS call to `curl(…)` (the Madoka hair rig) reads as a CSS url()
+                r"\burl\(\s*['\"]?([^'\")]+)",
                 # `../` as well as `./` — the SpDef page imports the decode path from ../smv/
                 r"from\s+['\"](\.{1,2}/[^'\"]+)['\"]",
                 # dynamic import() — the SpDef panel loads the decode path only when standalone
