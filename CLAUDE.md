@@ -139,9 +139,11 @@ drawing of its own takes this slot**, and this one either moves up or goes.
 **Each item's title window is a per-item custom property, not a second rule.** `.mtitle` reads
 `--type-img` (and `--type-pos`), set on the `.marquee` by a `.m-<name>` class, so the clip, the
 opaque resting fill, the reveal and the descender fix are written once however many compartments
-the case grows. Both windows were measured as text on this page's paper before shipping: the
-museum's render is worst **3.5:1**, the tuner's painting worst **3.6:1**, both clearing the 3:1 bar
-large text has to meet. Raw they were 1.9:1 and **1.2:1** and neither would have passed.
+the case grows. All three windows are measured as text on this page's paper: the museum's render is
+worst **3.5:1**, the tuner's painting **3.6:1** and the Painted Room's print **3.3:1**, all clearing
+the 3:1 bar large text has to meet. Raw they were 1.9:1, **1.2:1** and **0.9:1**, and none would have
+passed. The first two are baked assets; the room's is its own print under a flat CSS layer (see *On
+the shelf* in that section).
 `tools/bake_oilpaint_type.py` bakes the second one — it runs the real pipeline (from
 `~/oil-paint-hack`, the only copy left) on the tuner's own sample, blends the result toward `--ink`
 and puts the chroma back, and **measures the JPEG it wrote
@@ -714,12 +716,12 @@ python3 tools/check_room.py          # stdlib: posters, controls, navigation, fi
 python3 tools/check_room_water.py    # Pillow: sizes of the maps, and that taps land in water
 ```
 
-All three are offline and none of them renders anything. What they cannot see:
+All three are offline and none of them renders anything. `verify.py` reads `viewer.js` and `room.css` as
+part of every page that loads them, so all twelve ids `viewer.js` looks up must exist in all three pages,
+and one mistake in `room.css` is reported three times. What they cannot see:
 
-- **Ids used only by `viewer.js`.** `verify.py` matches ids within one HTML file, and `check_room.py`
-  requires seven of the twelve. Deleting `#status` passes both.
-- **`room.css`.** The brace, comment and page-chrome checks read inline `<style>` only. `color-scheme`, the
-  `html` background and a `--bg` equal to each page's `theme-color` are all there, but by hand.
+- **Ids looked up by an artwork module.** Only scripts named in a `<script src>` are read, not what those
+  import. None of the modules looks an id up today; that is `viewer.js`'s job.
 - **Assets named without `./`**, which is how every module names its textures. The two room tools
   name them instead, so a new texture needs adding to one of them.
 - **Syntax.** The esprima check used elsewhere in this file does not work here: 4.0.1 rejects five of the
@@ -734,8 +736,11 @@ blocks. It is the same shader source either way:
 python3 tools/shoot.py "misc/museum/room/?backend=webgl2" --wait 3000
 ```
 
-`tools/shoot.py --webgpu` is still worth running to see that the WGSL compiles and nothing throws, with a
-generous `--wait`. It serves over `http://127.0.0.1` because `navigator.gpu` needs a secure context.
+`tools/shoot.py --webgpu` shows that the pages start on WebGPU, with a generous `--wait`. **It does not show
+that the shaders compile, on either backend**: three.js logs a bad shader to the console and draws on, and
+`shoot.py` prints only uncaught exceptions. After touching TSL, open the page with the console showing. The
+*Instance dropped in popErrorScope* it prints on a software adapter is harmless. It serves over
+`http://127.0.0.1` because `navigator.gpu` needs a secure context.
 
 ### Adding a fourth illustration
 

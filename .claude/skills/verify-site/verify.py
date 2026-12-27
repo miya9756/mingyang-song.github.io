@@ -103,20 +103,45 @@ def check_nesting(page, src):
         print(f"  ok    tag nesting")
 
 
+def linked_files(page, src, pattern):
+    """(ref, text) of each local file whose path `pattern` captures in this page's markup.
+
+    A missing one is skipped here, because check_assets already reports it.
+    """
+    src = re.sub(r"<!--.*?-->", "", src, flags=re.S)
+    base = os.path.dirname(os.path.join(ROOT, page))
+    out = []
+    for ref in re.findall(pattern, src):
+        ref = ref.split("?")[0]
+        path = os.path.normpath(os.path.join(base, ref))
+        if not re.match(r"^(https?:|//|/)", ref) and os.path.isfile(path):
+            out.append((ref, open(path, encoding="utf-8").read()))
+    return out
+
+
+def stylesheets(page, src):
+    """(label, css) for all of a page's own CSS: its <style> blocks, then local <link>s.
+
+    The Painted Room's three pages share one room.css and have no <style> at all, so reading
+    only the inline blocks skipped every CSS check on them without saying so.
+    """
+    inline = re.findall(r"<style[^>]*>(.*?)</style>", src, re.S)
+    return ([(f"<style> block {i}", css) for i, css in enumerate(inline)]
+            + linked_files(page, src,
+                           r'<link(?=[^>]*\brel="stylesheet")[^>]*\bhref="([^"]+)"'))
+
+
 def check_css(page, src):
-    blocks = re.findall(r"<style[^>]*>(.*?)</style>", src, re.S)
-    if not blocks:
-        return
-    for i, css in enumerate(blocks):
+    for label, css in stylesheets(page, src):
         o, c = css.count("{"), css.count("}")
         if o != c:
-            fail(page, f"<style> block {i}: {o} '{{' vs {c} '}}' — unbalanced")
+            fail(page, f"{label}: {o} '{{' vs {c} '}}' — unbalanced")
         else:
             print(f"  ok    css braces ({o} rules)")
 
 
 def check_css_comments(page, src):
-    """A stray '*/' in a <style> block silently eats the rule that follows it.
+    """A stray '*/' in a stylesheet silently eats the rule that follows it.
 
     The rationale comments in these stylesheets are long and get extended, and appending a
     paragraph to one whose '*/' is already there leaves prose sitting between two rules. CSS
@@ -128,7 +153,7 @@ def check_css_comments(page, src):
     what actually moved: strip every well-formed comment and any marker still standing is one
     someone left behind.
     """
-    for i, css in enumerate(re.findall(r"<style[^>]*>(.*?)</style>", src, re.S)):
+    for label, css in stylesheets(page, src):
         pos, open_at, bad = 0, -1, None
         while pos < len(css):
             if open_at < 0:
@@ -147,15 +172,21 @@ def check_css_comments(page, src):
                     break
                 open_at, pos = -1, end + 2
         if bad:
-            fail(page, f"<style> block {i}, line {css[:bad[0]].count(chr(10)) + 1} of the "
-                       f"block: {bad[1]}")
+            fail(page, f"{label}, line {css[:bad[0]].count(chr(10)) + 1} of it: {bad[1]}")
         else:
             print("  ok    css comments")
 
 
 def check_dom_ids(page, src):
-    """Every id the JS reaches for must exist, or the page throws on load."""
+    """Every id the JS reaches for must exist, or the page throws on load.
+
+    The JS is the page's own plus each script it loads by <script src>: the Painted Room's
+    viewer.js and the grain page's playground.js hold every lookup those pages make. Modules
+    those scripts import in turn are not followed; none of them looks an id up today.
+    """
     ids = set(re.findall(r'\bid="([A-Za-z][\w-]*)"', src))
+    src = "\n".join([src] + [js for _, js in linked_files(
+        page, src, r'<script\b[^>]*\bsrc="([^"]+)"')])
     refs = set()
     for pat in (r"getElementById\(\s*['\"]([^'\"]+)['\"]",
                 r"_ctl\(\s*['\"]([^'\"]+)['\"]",
@@ -290,7 +321,7 @@ def check_page_chrome(page, src):
     picks its own palette must carry them too.
     """
     style = re.sub(r"/\*.*?\*/", "", "\n".join(
-        re.findall(r"<style[^>]*>(.*?)</style>", src, re.S)), flags=re.S)
+        css for _, css in stylesheets(page, src)), flags=re.S)
     if not style:
         return
 
