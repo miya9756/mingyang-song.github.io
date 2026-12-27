@@ -304,6 +304,13 @@
   /* A painted teaser is an opaque rectangle rather than a diagram on a transparent ground, so it
      takes a hairline to sit in the band instead of reading as a block dropped on it. */
   .fig.paint{border:1px solid var(--hair)}
+  /* A diagram drawn in black ink on a transparent ground vanishes into the dark glass, so dark mode
+     flips it; light has no rule here and shows the file untouched. hue-rotate puts back the hues
+     that invert swaps, so the figure's colour coding survives. .9 rather than 1: black ink lands
+     on about --fg instead of pure white, and the pale plate stays a step lighter than the phone's
+     card instead of becoming a black hole in it. Do not add brightness() to lift the cyan spline -
+     it clips, which turns the blue labels cyan and the red one white. */
+  @media(prefers-color-scheme:dark){.fig.ink{filter:invert(.9) hue-rotate(180deg)}}
   .band h3{margin:0 0 .5em;font-size:1.32rem;font-weight:600;letter-spacing:-.015em;line-height:1.25}
   .band p{margin:0;color:var(--dim);font-size:.94rem}
   .bmeta{display:flex;flex-wrap:wrap;align-items:center;gap:.6em 1.4em}
@@ -513,7 +520,7 @@
         <span class="tag"><span class="live" aria-hidden="true"></span>SIGGRAPH &rsquo;25 &middot; Conference Track</span>
         <span class="cta">Playground <span class="arrow" aria-hidden="true">&rarr;</span></span>
       </span>
-      <img class="fig" src="assets/spdef_teaser.png" width="2165" height="2000" decoding="async"
+      <img class="fig ink" src="assets/spdef_teaser.png" width="2165" height="2000" decoding="async"
            alt="A spline trajectory through knots in a canonical 3D frame: canonical points map through per-timestep deformation fields to positions and velocities at time t and t+1.">
     </div>
   </a>
