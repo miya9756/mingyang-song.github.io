@@ -51,10 +51,10 @@ Under *Elsewhere* it also links two image-backed cards: the external Pixiv galle
 `misc/` (**Miscellany**), a shelf for things that belong to no project. That page is not a
 project page — it borrows the landing page's warm paper rather than picking a temperature of
 its own, since it is a continuation of the personal site rather than a new destination, and it
-carries only the family bones (Fraunces headings, back pill, footer). It holds a shelf whose two
-items are `misc/museum/` (**Digital Museum**, below) and **Oil Paint Tuner** — which since
-2026-09-06 is an **outbound link** to <https://miya9756.github.io/Oil-Paint-Tuner/> rather than a
-page in this repo (see its section below). A shelf item is a `.marquee` anchor in that list and
+carries only the family bones (Fraunces headings, back pill, footer). It holds a shelf whose three
+items are `misc/museum/` (**Digital Museum**, below), `misc/museum/room/` (**The Painted Room**,
+below) and **Oil Paint Tuner** — which since 2026-09-06 is an **outbound link** to
+<https://miya9756.github.io/Oil-Paint-Tuner/> rather than a page in this repo (see its section below). A shelf item is a `.marquee` anchor in that list and
 nothing else, so where it points is not something the pattern cares about.
 
 **The shelf is drawn, and it is drawn in CSS.** `.shelf` is a case: two hairline uprights, a thin
@@ -139,9 +139,11 @@ drawing of its own takes this slot**, and this one either moves up or goes.
 **Each item's title window is a per-item custom property, not a second rule.** `.mtitle` reads
 `--type-img` (and `--type-pos`), set on the `.marquee` by a `.m-<name>` class, so the clip, the
 opaque resting fill, the reveal and the descender fix are written once however many compartments
-the case grows. Both windows were measured as text on this page's paper before shipping: the
-museum's render is worst **3.5:1**, the tuner's painting worst **3.6:1**, both clearing the 3:1 bar
-large text has to meet. Raw they were 1.9:1 and **1.2:1** and neither would have passed.
+the case grows. All three windows are measured as text on this page's paper: the museum's render is
+worst **3.5:1**, the tuner's painting **3.6:1** and the Painted Room's print **3.3:1**, all clearing
+the 3:1 bar large text has to meet. Raw they were 1.9:1, **1.2:1** and **0.9:1**, and none would have
+passed. The first two are baked assets; the room's is its own print under a flat CSS layer (see *On
+the shelf* in that section).
 `tools/bake_oilpaint_type.py` bakes the second one — it runs the real pipeline (from
 `~/oil-paint-hack`, the only copy left) on the tuner's own sample, blends the result toward `--ink`
 and puts the chroma back, and **measures the JPEG it wrote
@@ -535,316 +537,217 @@ The viewer pipeline, all in the browser:
 3. per-frame offsets applied off-thread (`dequant_worker.js`)
 4. splats rasterised in **WebGL2** (EWA splatting, after antimatter15's `splat`) — all inside `index.html`
 
-## `misc/museum/room/` — The Painted Room, and the only page here that is modelled
+## `misc/museum/room/` — The Painted Room, three illustrations in motion
 
-The museum's **third room**, built 2026-09-07, and the first exhibit on this site that is not a
-capture of anything. Next door two real paintings are 3D-Gaussian reconstructions of works hanging
-in the Kunsthaus, rasterised by a hand-written WebGL2 splat renderer. Here five of Mingyang's own
-photographs — repainted by his own Oil Paint Tuner, the same tool the shelf links to — hang in a
-flooded ruin that was **modelled**: broken fluted columns, gilded frames, a lamp you aim, and water
-that answers when you touch it.
+The museum's **third room** (the page says *Room III*). Three of Mingyang's own drawings, one page
+each, animated in place: the figures breathe, the light can be moved, and a tap does something to
+the water or the clockwork. File names below are relative to `misc/museum/room/` unless they start
+at the repo root.
 
-**It is a separate page rather than a third entry in `SCENES`, and that was not a close call.** That
-table is the wall next door: everything in it is a bundle the splat renderer can hang, framed by PCA
-off the point cloud and captioned from a catalogue record. This room has no bundle, no point cloud
-and no catalogue; it is a different renderer end to end. The museum page reaches it through a
-`.nextroom` pill under the light switch — a **door**, not a picker entry, because putting it in
-`.picks` would promise the picture was about to swap in place.
+| Page | Modules | Print, and its pixel size | A tap |
+| --- | --- | --- | --- |
+| *Lamplight*, 2023: `index.html` | `lamplight.js`, `lighting.js` | `lamplight.webp`, 1200×750 | drops a ripple in the nearest of 13 painted pools |
+| *Untitled (Lilies)*, 2026: `lilies/index.html` | `lilies/animation.js`, `lilies/rig.js`, `lilies/light.js` | `lilies/print.webp`, 1200×849 | drops a ripple at the nearest wet pixel of `lilies/water.png` |
+| *Madoka & Homura*: `madoka/index.html` | `madoka/animation.js`, `madoka/rig.js` | `madoka/print.webp`, 633×1200 | runs a glint round the nearest of four wheels |
+
+All three load the same `viewer.js` and `room.css`. The museum page reaches the room through its
+`.nextroom` pill, which is a **door** rather than a third entry in `SCENES`: there is no bundle to
+hang and no wall label to build.
+
+**It used to be a walkable flooded salon** with five Oil Paint Tuner prints on its walls. The salon
+went in `11ff594` (2026-12-14), the prints in `6087b2b` (2026-12-22) and view tilting in `445eb91`
+(2026-12-22). All of it is in git history; none of its advice about columns, frames, shadow maps or
+the volumetric applies to what is here now.
+
+### `viewer.js`, the shared half
+
+It owns the canvas, the controls, the frame loop and the fallback. A drawing is an async factory that
+resolves to `{draw, touch, reset, moveLight, restoreLight}`, picked by the `data-plate` attribute on
+`.illustration` (no attribute means Lamplight).
+
+- **The print is the fallback, and it is already on screen.** `#poster` is visible in the markup and
+  the toolbar is `hidden`; `boot()` swaps them only after the first frame has been drawn. Any
+  rejection, a throw inside `draw()` or a lost GPU device goes to `stillPrint()`, which puts the
+  print back. So a broken module looks like a page that simply does not move. **Read the footer:**
+  *Rendered with WebGPU*, *Rendered with WebGL2* or *Still illustration*. An empty footer label means
+  `viewer.js` itself never ran.
+- **A shader that fails to compile does not reach that fallback.** three logs it and carries on, so
+  the footer still says *Rendered with …*. Only the console tells you.
+- **There are two clocks.** Pause stops the animation clock; the tap clock (`impact` in the two water
+  drawings, `age` in Madoka) keeps running, so a tap on a paused picture still plays out.
+  `draw()` returns whether a tap is still in flight, and a paused loop sleeps when it returns false.
+  Return `true` for ever and a paused page never goes idle.
+- **Reduced motion opens paused**, and Play still works. Checked on Lilies and Madoka: no
+  `viewer.js` frames while idle, frames after a tap, none once it settles. three's own
+  `requestAnimationFrame` loop ticks regardless, so do not count bare rAF calls to test this.
+- **A swipe scrolls the page.** The canvas takes over dragging only while *Move light* is on
+  (`.lighting` sets `touch-action:none`); otherwise a press that moves 5 px stops being a tap.
+- **`#poster`'s `width` and `height` are the coordinate system**, not a layout hint: a tap is scaled by
+  them into the drawing's own pixels, origin top left, Y down. They must equal the `W`/`H` the drawing
+  uses, and `--picture-aspect` in `room.css` must equal their ratio.
+- **The resting light is written in several places**: x −0.15, y 0.7, height 41 % in `viewer.js`
+  (twice), `value="41"` in each page, and the drawings' own initial and `restoreLight()` values
+  (Lamplight's `(-.9, 2.56, 3.35)` is the same point in its units). Change one alone and the light
+  jumps when *Move light* is pressed.
+- **Resolution is capped, not adaptive.** `resize()` supersamples a small stage toward 1200 px and
+  stops at a ratio of 2 or 2.6 M pixels. There is no quality ladder.
+- **Full screen has a fallback.** Where the native API is missing or refused, `.expanded` fills the
+  tab, makes the rest of the page `inert`, and Escape leaves it.
+
+**The `?v=` queries are cache-busters set by hand**, on the line that does the importing. Changing
+`lilies/rig.js` means a new query in `lilies/animation.js`, which has then changed too, and so on up
+through `viewer.js` to the three pages. **Never put one on the three.js import**: every module names
+the same URL, and a query on one of them loads a second copy of the library.
+
+**To add a drawing:** a folder with an `index.html` copied from `madoka/index.html`; a `data-plate`
+name and its entry in `loadArtwork`; a `.work-<name>` rule with `--picture-aspect`; the `.works-nav`
+list, which is repeated in **every** page; and in `tools/check_room.py` both the expected set of
+links and a `check_page()` call.
+
+### The three drawings
+
+Everything is drawn unlit (`MeshBasicNodeMaterial`, `NoToneMapping`) through an orthographic camera,
+because the print is already lit and already graded. Shading is added to the pigment in TSL, which
+compiles to WGSL and GLSL from one source.
+
+**Lamplight is a relief with the print projected on it.** `lamplight.bin` holds the front faces of 226
+Blender solids: 97,503 vertices, 128,403 triangles, one material region (1–9) per vertex, on a
+12 × 7.5 picture plane. It is gzip around two uint32 counts, delta-coded uint16 X, Y and Z streams,
+delta-coded uint32 indices and the region bytes. `loadCarving()` decodes it and `tools/check_room.py`
+re-reads it the same way.
+
+- The indices are read through `raw.slice()` rather than a view because their offset is not a multiple
+  of 4, and `Uint32Array` throws on that.
+- Region numbers are behaviour, not labels: `lighting.js` picks silk, skin, hair, metal, petal, velvet
+  or glaze by them, and `livingSurface()` breathes 2–5 and sways 6. 0 is the water bed behind the relief.
+- `relief.png` is the height map the shadow and bounce rays march through (220 levels per metre).
+  `currents.png` is flow in red and green, signed around 128, and pool coverage in blue. All three
+  share the print's frame, so re-cropping `lamplight.webp` means redoing them.
+- The relit version is mixed in at 0.105 at rest and 0.87 once the light is moved. Resting is
+  deliberately not zero.
+
+**Lilies is a skinned print in three layers.** `lilies/ground.webp` is the print with small patches
+painted in behind the flowers and hair; `lilies/lilies.webp` and `lilies/curls.webp` are cutouts laid
+back over it. `lilies/rig.js` binds each vertex once and moves it on the CPU every frame.
+
+- The boxes passed to `foreground()` are each cutout's position and exact pixel size on the print.
+- The ground and the curl roots use the same `bindVertex()` weights, which is what keeps the hairline
+  attached when a head moves. Do not give the curls their own.
+- The joints, hair paths and shadow shapes in `lilies/rig.js` and `lilies/light.js` are hand-placed
+  points in print pixels. The light guides are rasterised from them at load, so there is no file to
+  re-bake, but a changed print means placing them again.
+- With the light at rest `lightMix` is 0 and `illuminate()` returns the pigment untouched. The hair
+  glints and the water's reflected light are added separately and always play.
+
+**Madoka is one print and one matte.** The alpha of `madoka/matte.png` cuts out the wings and hair;
+its RGB is the colour to show **underneath** them, already multiplied by that alpha.
+
+- **Everything repeats every 12 seconds.** `time` wraps at 12, the wind and wing beats are
+  harmonics of that, the gold sweep takes 3 s, and `glints` has 12 entries, one per second. A new
+  period has to divide 12 or the wrap shows as a jump.
+- `edge` in `madoka/rig.js` pins the border so that a moving feather never uncovers the canvas.
+
+**Nothing in this repo makes these assets.** There is no script here for the relief, height map, flow
+maps, cutouts or matte, so treat the committed files as the originals.
 
 ### three.js, vendored
 
-**Why a library at all**, in a repo whose every other renderer is written out longhand: the room
-needs a shadowed light, a planar reflection, physically plausible materials, tone mapping and a post
-pass *at once*, and each of those is a solved thing with a subtle wrong version. What is hand-written
-is what makes the room its own — the ripple simulation, the water's shading and the volumetric pass,
-all three in TSL and none from an addon.
+r185, pinned, MIT, with the licence header intact. It is **two files that move together**:
+`vendor/three.webgpu.min.js` imports `./three.core.min.js`. It is vendored rather than fetched from a
+CDN for the same reason as `projects/smv/vendor/`. They are plain git objects, as is `lamplight.bin`.
 
-**It is vendored, not fetched from a CDN**, exactly as `projects/smv/vendor/` is, and it is **two
-files**: `three.webgpu.min.js` imports `./three.core.min.js`, so they live beside each other and move
-together. r185, pinned. MIT, and the licence header is intact at the top of the file.
+`WebGPURenderer` drops to its own WebGL2 backend by itself where there is no adapter.
+**`?backend=webgl2` on any of the three pages forces it**, which is the switch to use for screenshots.
 
-`WebGPURenderer` falls back to three's own **WebGL2 backend** automatically and silently where WebGPU
-is missing, which is why the page says out loud which one it got (`.backend`, one muted line). That
-line is not an instrument panel — see the museum's note about not growing the render-settings bar
-back — it earns its place because the whole premise of the page is the backend.
+`viewer.js` also watches `renderer.backend.device.lost`, because a lost device otherwise freezes the
+picture while the loop runs on. `reason === 'destroyed'` is ordinary teardown and is ignored. It has
+never been seen to fire: the software adapter's failure below does not resolve it. Do not remove it on
+those grounds.
 
-### Seeing it at all — the verification story, which is the awkward part
+**`crossorigin` is needed on both the preload and `#poster`.** three's `TextureLoader` fetches in CORS
+mode. Without the attribute the preload cannot be matched, and the only sign is a console warning
+(*"a preload … is found, but is not used"*).
 
-**Playwright cannot screenshot a WebGPU canvas on this box.** Verified down to a minimal three.js
-cube whose `0x223355` clear colour never reached the image: the scene renders, `requestAdapter`
-succeeds, no errors, and the screenshot comes back as page background. Reading the framebuffer back
-instead (`readRenderTargetPixelsAsync`) fails differently — *"a valid external Instance reference no
-longer exists"* — because Dawn drops the instance mid-map under SwiftShader.
+### Seeing it
 
-So **the room is previewed through the WebGL2 backend**, which screenshots the way every other page
-here does. three compiles the same node graph for both, so it is the same picture. That is what
-`tools/bake_room_type.py` does, and it is the only way anyone on this box has ever seen this page.
+**A WebGPU canvas cannot be photographed here.** Playwright returns it black while the page reports
+*Rendered with WebGPU*. This was first found on the workstation and reproduced on all three pages in a
+cloud container on 2026-12-27. Photograph the WebGL2 backend, which comes from the same node graph:
 
-`tools/shoot.py` gained **`--webgpu`** in the same edit (see `WEBGPU_ARGS`). Two separate things have
-to be right and the first is usually what is wrong: `navigator.gpu` is gated on a **secure context**,
-so a probe on `about:blank` reports no WebGPU on a machine that has it — `shoot.py` already serves
-over `http://127.0.0.1`, which qualifies. The adapter then needs Dawn pointed at SwiftShader, since
-no GPU driver answers on this node. It renders the real pipeline, just at single-digit fps, so pair
-it with a generous `--wait`. **It still cannot photograph the canvas** — use it to check that the page
-initialises, reports its backend and throws nothing; use the WebGL2 route to look at the picture.
+```bash
+python3 tools/shoot.py 'misc/museum/room/?backend=webgl2' 'misc/museum/room/lilies/?backend=webgl2' 'misc/museum/room/madoka/?backend=webgl2' --scheme light --wait 4000
+```
 
-### The ruin
+`--webgpu` launches Chromium with WebGPU on SwiftShader (see `WEBGPU_ARGS`). It answers one question,
+whether the pages start on that backend; the example in the script's header uses it and photographs a
+black canvas:
 
-`ROOM_W` / `ROOM_D` / `ROOM_H` is a large, nearly-black enclosure whose only jobs are to bound the
-volumetric march and give the reflection something to mirror. What reads as "the room" is the ruin
-standing in the flood; everything past it falls into the dark, which is how the reference painting
-handles its own background.
+```bash
+python3 tools/shoot.py misc/museum/room/ --webgpu --vp desktop --scheme light --wait 4000
+```
 
-**EVERY PLACEMENT IS CHECKED AGAINST THE FRUSTUM, and skipping that wasted two rebuilds.** The first
-pass put two "foreground" columns at x = ±8 with the camera at z ≈ 4 — a bearing of 72°, against a
-horizontal half-angle of 37°. They were never in shot, and each attempt to make them read failed for
-a reason that had nothing to do with what was being changed. The lens is now **55°**, not the 46 it
-started at, and that is compositional: at 46 the frame is only ~3.4 m wide at the 4–5 m where a
-foreground column has to stand to be big, so there is physically nowhere to put one. Each entry in
-`COLUMNS` carries its screen bearing in a trailing comment; anything past 42.8° is not in the picture.
-
-**A BREAK IS MEASURED IN RADII, NOT IN THE COLUMN'S HEIGHT.** This was the most visible bug in the
-build. `flutedColumn`'s top was a fraction of `H`, so a 3 m shaft at `break 0.56` had a top sweeping
-**1.68 m** across a shaft **0.92 m** thick — 1.83 diameters, which is a scoop and not a fracture, and
-with a fan closing it the column rendered as a *sail hung between the others*. A real break is a
-roughly planar surface across the shaft, so its height range is set by the diameter and the angle it
-broke at. It is now `R·brk·(…)` with a leading `cos(a − seed)` — that term **is** the tilted plane,
-and the two higher harmonics are roughness on it. Shipped spans are **0.15–0.97 diameters**; check
-that ratio, not the absolute number, if a column is retuned. `H` now means the height the shaft
-survives to, which is also what the table is easier to read as.
-
-Two more things about that geometry. The flutes are **real geometry, not a normal map**, and have to
-be: the lamp swings, and a flute is only convincing when the highlight travels along the groove.
-There is a ~7 % **entasis**, which is most of what separates a classical column from a pipe. And
-**both ends are capped** — half of these are lying down, and a drum with an open end shows the inside
-of its own tube.
-
-**`ruinWall` is NON-INDEXED, and that is a correctness fix rather than a style.** Sharing one vertex
-between the front face, the back face and the broken top makes `computeVertexNormals()` average three
-normals pointing three ways, and the fragment shades as a soft curved sheet — the same *sail* symptom,
-from an unrelated cause, which is why it survived one round of chasing the columns. Masonry has hard
-arrises; every triangle carries its own corner. Its top edge is a **collapse, not a fringe**: a strong
-linear tilt decides which end stands, and the two fragments tilt opposite ways so the pair does not
-read as one wall with a gap in it.
-
-### Geometry and ornament repair (2026-09-08)
-
-The column side triangles and the frame sweep previously faced inward; the column caps were
-1.5% smaller than the side rims, the wall fragments lacked bottoms, and the frame section was
-not joined back to its starting edge. These are now closed with outward winding. Column wrap
-normals are averaged across the seam while the fracture caps retain hard edges. Paintings have
-solid wooden backs and the room bounds are solid slabs, centred on `ROOM_D`.
-
-`details.js` builds the additional relief and still life from closed meshes: gilded scrolls,
-leaf courses, voussoir arches, a velvet chair, a shaded lamp, sunflowers, books and a tea table.
-It merges decorative pieces by material to limit draw calls. Its `closedTube` caps open curves
-and joins loops without overlapping end caps. The palette follows Mingyang's illustration
-<https://www.pixiv.net/artworks/113329102>: violet marble, aged gold and warm practical lighting.
-The stage now reaches 1200 px and the opening view steps back to include more of the water.
-
-Run `python3 tools/check_room.py` for the mesh regression check. It uses the vendored three.js
-in Playwright without rendering, welds coincident positions for the audit, and checks that every
-edge has two oppositely oriented incident faces and the signed volume is positive. Columns,
-fallen drums, both wall slopes, the frame section and open/looped scrolls are covered.
-
-The lamp-depth cache now tracks its **target as well as position**; otherwise aiming the beam
-leaves the volumetric shadows frozen. The canvas is keyboard focusable. Reset, resize and long
-drags wake a reduced-motion render, and cancelled pointers cannot aim the lamp.
-
-### The frames
-
-**A moulding is a profile swept round a rectangle**, and building it that way rather than as an
-extruded outline is what buys the ornament. `frameSweep` takes a cross-section — `[how far out, how
-far forward]` — and rings it round the opening; **the corners mitre themselves**, because a rectangle
-grown outward by a constant meets its neighbour on the diagonal, which is what a mitre is. `MOULDING`
-is a real profile read outward from the picture: fillet, bead, hollow, ogee, flat, chamfer, then
-straight back to close it. Sixteen steps, so the lamp finds five or six separate highlights across
-the width instead of one. Non-indexed with face normals **deliberately** — a carved moulding wants its
-steps to catch, and smoothing across them turns the profile into one soft roll.
-
-Frame weight is clamped at both ends (`h/1.3`, 1.4–2.2). The first pass scaled at `h/1.9` and the
-mouldings came out at **4 %** of the picture's width, which reads as a passe-partout; a heavy gilt
-frame is nearer **7 %**.
-
-Two ornaments, both of which went wrong once:
-
-- **The bead course** is an `InstancedMesh`, so a hundred beads cost one draw call — the only reason
-  it is affordable across five frames. First pass used 2.5 cm beads standing proud of the moulding's
-  crest, and under a warm lamp on a dark frame they read as **a string of fairy lights**. Ornament has
-  to be the same material catching the same light: 6 mm, set back into the rabbet, and casting no
-  shadow (a 6 mm bead casts nothing anyone can see, and it is 100 casters).
-- **Corner bosses** sit *on* the moulding, over its crest. The first pass put them past the outer edge
-  and they read as four tabs stuck to the corners.
-
-### The water
-
-Two half-float targets holding `(height, height-last-step)` and a fullscreen pass integrating the
-wave equation between them. **Two steps per frame, always, and that is what makes the read side
-simple**: ping-ponging normally leaves the current state in a different target on alternate frames, so
-everything downstream has to be told which one to read. Stepping A→B then B→A puts it back in A every
-time, so the water material binds `simRT[0]` once and never thinks about it again. It also doubles
-the wave speed for free. `ClampToEdge` on the sim texture is load-bearing — a sample off the edge
-repeats the edge texel, which is a reflecting boundary, so rings **bounce off the walls of the grid**;
-the grid is sized to the room for that reason.
-
-**`room/water.js` supplies shallow-water shading and floor caustics.** The floor sits
-`WATER_DEPTH=0.35` metres beneath `WATER_Y`; its stone slabs remain visible through refraction.
-The water reuses the opaque framebuffer through `viewportSharedTexture` and protects foreground
-silhouettes with `viewportSafeUV`. Absorption tints the transmitted view; Fresnel mixes it with the
-existing planar reflection. Keep that reflection **RGB** in the colour mix: promoting added RGB
-specular into RGBA can make alpha exceed one and produce coloured edges in transparent blending.
-The submerged slabs are muted green-grey, with stronger red absorption in the water and a 10%
-reflection floor added to Fresnel so the surface remains visible in the dim opening view.
-
-Caustics use two 160×160 refracted grids (moon and aimed spotlight), additively rasterised into
-one 512×512 half-float target. The ratio of each patch's original area to its refracted footprint
-estimates light concentration. The lamp reuses the volumetric depth map for occlusion; water is
-excluded from that depth bake so it transmits light. The top-down camera has up=-Z, so sampling
-the caustic map needs V opposite world Z. The simulation, reflection, refraction and caustics all
-share one normal field. This adds two grid draws and framebuffer copies, with no extra rendering
-of the room geometry. It approximates caustics on a **flat floor**, not submerged vertical faces or
-multiple scattering. Hardware frame rates have not been measured on this software-rendered host.
-
-**The swell is not part of the simulation**, and keeping it out is deliberate: feeding a driving term
-into an explicit integrator is how one goes unstable, and the swell is not a wave — it is the reason a
-real pool is never a mirror. It is added to the *slope* at shading time, where reduced motion can turn
-it off without the water changing state.
-
-### The light, and the volumetric
-
-**Four lights, and only one of them moves or casts.** The **spot** is the lamp: aimed, not carried —
-a lamp you drag around the floor has to hang low, which makes its beam short and its cone a puddle,
-while one that hangs where a gallery would hang it and swings to where you point throws its beam right
-across the room, which is the only reason there is anything for the volumetric to integrate. Clicking
-sets the *target*. The three **static** lights — a cold directional through the gap in the roof and
-two lanterns standing in the flood — put a floor under the picture, and **none of them casts**: a
-shadow map is a full re-render per light per frame, and the beam is the only shadow anybody reads.
-
-**`scene.environment` is a procedural sky, not an `AmbientLight`**, and the difference is the point.
-Flat ambient adds the same grey to every surface whatever way it faces, so a fluted column lit by it
-is a flat disc and the gilding has nothing to reflect. `skyTexture()` builds a 128×64 equirect —
-cold above, almost nothing below, a warmer bright patch where the roof has fallen in — and PMREM
-prefilters it. No asset ships for it. **PMREM renders, so it happens inside `boot()`, after
-`renderer.init()`.**
-
-`LAMP_INT` is **solved, not guessed**: irradiance is `I/d²`, the throw is ~7.8 m, and a peak just
-under 1.5 linear on albedo-0.35 stone is what the ACES shoulder wants — about **260 cd**. It was
-1500 first, i.e. twenty times over, and the wall it was pointed at came out as a white hole.
-
-**THE VOLUMETRIC IS DRAWN AS GEOMETRY, NOT AS A POST PASS**, and that is the decision that makes it
-simple. The usual shape is a fullscreen pass that rebuilds each pixel's view ray from the screen
-coordinate and stops it at the depth buffer — two conventions (which way is screen y, which way is
-depth) that differ between backends and whose failure looks like a *plausible picture* rather than an
-error. Instead the volume is a **box the shape of the room, drawn back faces only**: every pixel
-already carries the world position where the ray leaves the air, in `positionWorld`, so the ray is
-`positionWorld − cameraPosition` and there is nothing to reconstruct. Inset 5 cm from the walls so
-ordinary depth testing does the occlusion. The cost of that shape: the march stops at the wall rather
-than at whatever is in front of it, so a pixel showing a picture gets *no* haze instead of the little
-in front of it — the pictures hang within 12 cm of their walls, so that is a twentieth of the room's
-depth, and it errs toward too little, which is the right direction.
-
-It is real single scattering with a **shadow test at every sample**, which is why the frames cast
-shafts. That needs its own view of the room: `bakeLightDepth()` re-renders the scene from the lamp
-into a small target holding **distance in metres** — the units the volumetric asks its question in,
-which removes a whole projection's worth of possible sign errors. It re-bakes only when the lamp has
-moved a centimetre, since the geometry is static.
-
-**`noBake` is load-bearing.** `bakeLightDepth()` overrides every material, so it renders whatever is
-*visible* regardless of `castShadow` — and the lantern halos are half-metre spheres of nothing while
-the globes are sources rather than obstacles. Left in, either one punches a hole in the beam. The
-fitting and the volume box are excluded for the same reason (the box cannot be its own input).
-
-### Two failure modes the loop has to survive
-
-**A LOST GPU IS SILENT AND LOOKS LIKE A BUG IN THE SCENE.** A driver reset, a laptop switching
-between its two GPUs, or an adapter giving up under a load it cannot sustain all end the same way:
-the device goes, three keeps being called by the animation loop, and every render becomes a no-op.
-`requestAnimationFrame` goes on firing at 60 fps, so the page looks perfectly alive and shows a
-frozen picture. Observed for real here: on the software adapter the frame counter sat at 2 for
-sixteen seconds and then climbed at a happy 60 fps while nothing was being drawn. three does not
-surface it, so `boot()` asks the device directly (`renderer.backend.device.lost`), stops the loop and
-says so. **`reason === 'destroyed'` is ordinary teardown and is ignored** — that is the tab going
-away, not a fault.
-
-*Not exercised on this box, and the reason is worth knowing.* The software adapter's own failure at
-~20 s does **not** resolve `device.lost`: it drops the Dawn *instance* (27 pending error scopes reject
-at once with *"Instance dropped in popErrorScope"*), which is the harness tearing the wire down rather
-than a WebGPU-level device loss. So the handler is the correct API answer to the real-world case and
-is cheap, but it has never been seen to fire. Do not "simplify" it away on the grounds that nothing
-triggers it.
-
-**Adaptive resolution** is the other half. The scene renders itself four times per frame — the lamp's
-view, the reflection, the room, and the march through the air — and the march is the one that scales
-with pixels. `QUALITY` steps the pixel ratio down after a sustained run of slow frames. **It only ever
-goes down**: a controller that climbs back oscillates on any machine near the boundary, and a picture
-that visibly changes sharpness twice a second is worse than one that settled on the lower.
-
-Two bugs in that loop, both found by reading it rather than by seeing them, and both silent:
-
-- **The simulation's `dt` and the frame time are different measurements and must not share a
-  variable.** `dt` is clamped to 50 ms so a hitch cannot integrate the water forward half a second in
-  one step and blow up the explicit integrator; the slow-frame threshold is 55 ms. Sharing one
-  variable made the condition unreachable and the whole quality ladder dead code.
-- **`settleUntil` started at `1e9`**, so the reduced-motion "stop drawing once the room is quiet"
-  branch could never be taken and the saving never happened. It starts a few seconds out instead —
-  the textures have to land, the first ripple has to cross, and the ladder wants frames to judge.
-
-### Assets
-
-Five paintings, `misc/museum/room/paintings/*.webp`, **794 KB the set** — a third of the Bellotto
-bundle next door. `tools/bake_room_paintings.py` derives them at 1600 px on the long edge, WebP q84,
-and the masters (`assets/oil_tune_*.png`, 86 MB) are **gitignored**, same rule as `web_bg.png` and the
-backdrop pair. Quality was settled **by eye at 1:1** against q90 and the uncompressed resize, because
-the metric cannot tell a lost bristle from lost sensor grain; the script's docstring carries both.
-
-**The five are preloaded from the markup**, and that earns its place twice: nothing fetches them until
-~1 MB of three.js has parsed and `boot()` has run, and — because the module builds their paths from a
-slug — no literal path exists anywhere for `verify.py` to resolve. The `<link rel="preload">` tags are
-those literals. **Keep them in step with the `WORKS` table.**
-
-**`crossorigin` on those tags is required and is not decoration.** three's `TextureLoader` sets
-`crossOrigin='anonymous'`, so it fetches in CORS mode; a preload without the attribute is a different
-credentials mode, the browser refuses to match the two, and **every painting is downloaded twice** —
-the preload turning into a 794 KB penalty rather than a saving. The only warning you get is a console
-line (*"a preload … is found, but is not used"*), which is how this one was caught.
+- **It prints a harmless error every time:** *OperationError: Instance dropped in popErrorScope*. The
+  software adapter raises it a second or two after load, with or without a screenshot.
+- **It does not print shader errors**, on either backend. They arrive as `console` messages and
+  `shoot.py` listens only for `pageerror`. Confirmed by injecting a broken function: the WGSL and GLSL
+  errors both appeared in the console and the footer still claimed success. After touching TSL, load
+  the page on both backends with the console open, or with a `console` listener.
+- Both backends are slow in software. Lamplight is the worst, at about one frame a second in the
+  cloud container, because it marches a 12-step shadow ray and four bounce samples per pixel. That says nothing about a real GPU,
+  where the frame rate has not been measured.
+- `shoot.py` needs Playwright's **Python** package, which the workstation has in its `4dre` env and
+  the cloud container does not.
 
 ### On the shelf
 
-`misc/index.html` gains a third `.marquee`, `.m-room`, placed **directly under the museum rather than
-at the end**: ordering by subject keeps the two museum rooms adjacent, and it also means nothing is
-added *below* the last compartment, so the still life stays exactly where it is and none of its
-measured offsets move. A fourth item at the bottom would move the drawing — see the note on it there.
-
-Its title window is `assets/room_type.jpg`, baked by `tools/bake_room_type.py`, which drives the real
-page in a real browser rather than illustrating it. **The tone goes the opposite way from the other
-two windows**: the museum's render and the tuner's painting are both too *light* and are blended
-toward `--ink`, while this one is a dark room and is lifted toward the paper. So the check has a
-**ceiling as well as a floor** — under 3:1 the type is unreadable, over about 9.5:1 nothing survives
-but the lamp. It measures the JPEG it wrote rather than the array it encoded, the lesson
-`bake_oilpaint_type.py` learned, and deletes the file and exits non-zero if it misses either bound.
+`.m-room` in `misc/index.html` sits **directly under the museum rather than at the end**: the two museum
+rooms stay adjacent, and nothing is added below the last compartment, so the still life does not move.
+Its title window is not a baked asset. It is `lamplight.webp` itself under a flat `#21152b88` layer, and
+**that layer is all that keeps the title legible**: measured over the whole print against the shelf's
+paper, the worst pixel is 0.89:1 bare, 2.75:1 at the `78` alpha it first had, and **3.32:1** as shipped
+(median 10.7:1). Nothing re-measures it, so do that by hand if the print or the alpha changes. The
+price is that the shelf fetches the full 525 KB print, where the other two windows are 28 and 76 KB.
 
 ### Checking it
 
-`verify.py` has the page in `PAGES`. The module is syntax-checked with **esprima**, exactly as the
-museum page documents — and note the module has **no top-level `await`** for that reason: esprima
-predates it, and `boot()` exists so the file stays parseable by the one check that catches a module
-which never evaluates. Do not reintroduce top-level await.
-
-`python3 tools/check_room_water.py` renders the actual shaders, checks uniform illumination on flat
-water, light concentration after a ripple, spotlight projection, click-to-ripple interaction and reduced-motion idle behaviour,
-and saves desktop/phone previews to `/tmp/room-water`. Add `--webgpu` to check WGSL compilation and
-rendering separately; pixel readback and screenshots use WebGL2 because of the host limits above.
+```bash
+python3 tools/check_room.py
+```
 
 ```bash
-python3 .claude/skills/verify-site/verify.py
-pip install --target /tmp/pylibs esprima
-PYTHONPATH=/tmp/pylibs python3 - <<'PY'
-import re, esprima
-src = open('misc/museum/room/index.html', encoding='utf-8').read()
-esprima.parseModule(re.search(r'<script type="module">(.*?)</script>', src, re.S).group(1))
-print('module ok')
-PY
+python3 tools/check_room_water.py
 ```
+
+```bash
+python3 .claude/skills/verify-site/verify.py --serve
+```
+
+- **`tools/check_room.py`** (stdlib) checks each page's poster, controls and links, that every module
+  and most assets exist, and that `lamplight.bin` decodes to valid indices and all nine regions. It also
+  **bans words from the page source**, *tilt* and *Reset view* among them, so that retired controls do
+  not come back; a sentence containing one fails. `#poster`'s `src` must be the bare file name, with no `?v=`.
+- **`tools/check_room_water.py`** (needs Pillow) reads the maps: sizes, modes, and that known wet and
+  dry points in `currents.png` and `lilies/water.png` are what the drawings assume. **Neither script
+  opens a browser**, so neither can see a broken shader.
+- **`verify.py` covers little of this room.** Only Lamplight is in `PAGES`, and no module is in
+  `MODULES`. Its CSS and page-chrome checks read inline `<style>` blocks and this room's styles are in
+  `room.css`, so keep `--bg` there and each page's `theme-color` in step by hand. It reports *0
+  referenced* ids because the lookups are in `viewer.js`; of those, `label`, `status`, `backend`,
+  `light-bar` and `restore-light` are checked by nothing. Listing `madoka/rig.js` needs a fix first:
+  the `url(` pattern matches inside its `curl(…)` call and reports a missing file.
+- **Syntax-check the modules with `node`, not `esprima`.** The snippet in the museum section reads an
+  inline script, and esprima 4.0.1 rejects five of these eight modules as written. Where there is no
+  `node`, load the page and read the footer.
+
+```bash
+for f in misc/museum/room/*.js misc/museum/room/lilies/*.js misc/museum/room/madoka/*.js; do node --input-type=module --check < "$f" && echo "ok $f"; done
+```
+
+**`tools/bake_room_paintings.py` has no consumer.** It resized five Oil Paint Tuner masters into the
+prints the salon hung. Those prints are deleted, the table it prints aspect ratios for is gone, and the
+masters were never committed, so in a clone it exits 1 at the first missing one. Run where the masters
+do exist, it would write five files that nothing references. What it still holds is a record of how the
+WebP quality was chosen.
 
 ## `misc/oilpaint/` — the Oil Paint Tuner, which is NO LONGER IN THIS REPO
 
