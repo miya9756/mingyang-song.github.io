@@ -51,8 +51,9 @@ Under *Elsewhere* it also links two image-backed cards: the external Pixiv galle
 `misc/` (**Miscellany**), a shelf for things that belong to no project. That page is not a
 project page — it borrows the landing page's warm paper rather than picking a temperature of
 its own, since it is a continuation of the personal site rather than a new destination, and it
-carries only the family bones (Fraunces headings, back pill, footer). It holds a shelf whose two
-items are `misc/museum/` (**Digital Museum**, below) and **Oil Paint Tuner** — which since
+carries only the family bones (Fraunces headings, back pill, footer). It holds a shelf whose three
+items are `misc/museum/` (**Digital Museum**, below), its third room `misc/museum/room/` (**The Painted
+Room**, below) and **Oil Paint Tuner** — which since
 2026-09-06 is an **outbound link** to <https://miya9756.github.io/Oil-Paint-Tuner/> rather than a
 page in this repo (see its section below). A shelf item is a `.marquee` anchor in that list and
 nothing else, so where it points is not something the pattern cares about.
@@ -559,10 +560,8 @@ everything in it is a bundle the splat renderer can hang. The museum page reache
 **This was a different exhibit until 2026-12-14**: a walkable flooded ruin with five Oil Paint Tuner
 paintings on its walls, a planar reflection and a volumetric beam. `11ff594` removed the salon and
 `6087b2b` the last of the five prints. `3141e7a` is the final commit that has it, with `water.js`,
-`details.js` and `materials.js`; its design notes are in this file's history. Leftovers that nothing uses:
-`tools/bake_room_paintings.py`, which writes to a `paintings/` folder no page reads, and the `.gitignore`
-entry for `bake_room_type.py`, which is gone. (The `oil_tune_*.png` rule beside it still keeps 86 MB of
-masters out of a commit.)
+`details.js` and `materials.js`; its design notes are in this file's history. The `oil_tune_*.png` rule in
+`.gitignore` outlived it on purpose: it keeps 86 MB of masters out of a commit.
 
 ### One host, three artworks
 
@@ -690,10 +689,24 @@ sky or metal behind it. Outside the mask the RGB must stay zero, since the base 
 
 Plain git objects, not LFS. Per page, excluding three.js: Lamplight 1.0 MB,
 Lilies 1.1 MB, Madoka 1.3 MB. **None of these files has a bake script or a master in this repo**, so
-there is no regenerating them from here.
+there is no regenerating them from here. The thumbnails are the exception.
 
-- **Every page also loads the other two prints**, because the thumbnails in *Illustrations* are the full
-  files: 2.1 MB for all three. Small thumbnails would be the first thing to cut if a page has to get lighter.
+- **The *Illustrations* list shows a `thumb.webp` per work, never the print.** Every page carries all three,
+  so using the prints cost each one 2.1 MB; the thumbnails are 96 KB together. They are the whole print scaled
+  to cover the largest slot (80 × 66 CSS px) at 3x, and `room.css` does the cropping. Re-bake them when a print
+  changes, since nothing checks that the two still match:
+
+```bash
+python3 - <<'PY'
+from PIL import Image
+room = 'misc/museum/room/'
+for src, dst, size in [('lamplight.webp', 'thumb.webp', (320, 200)),
+                       ('lilies/print.webp', 'lilies/thumb.webp', (283, 200)),
+                       ('madoka/print.webp', 'madoka/thumb.webp', (240, 455))]:
+    Image.open(room + src).resize(size, Image.LANCZOS).save(room + dst, quality=84, method=6)
+PY
+```
+
 - **`crossorigin` on the preload is required and must match the poster's.** Checked by removing it:
   `print.webp` was fetched twice, and a console warning was the only sign.
 
@@ -744,7 +757,7 @@ that the shaders compile, on either backend**: three.js logs a bad shader to the
 
 ### Adding a fourth illustration
 
-A folder with an `index.html` and an `animation.js`, then the places that have to be told:
+A folder with an `index.html`, an `animation.js` and a `thumb.webp`, then the places that have to be told:
 
 1. `loadArtwork` in `viewer.js`, keyed by the page's `data-plate`.
 2. `room.css`: `--picture-aspect` on the page's `.work-<name>` class, unless it is 1.6.
