@@ -51,10 +51,10 @@ Under *Elsewhere* it also links two image-backed cards: the external Pixiv galle
 `misc/` (**Miscellany**), a shelf for things that belong to no project. That page is not a
 project page — it borrows the landing page's warm paper rather than picking a temperature of
 its own, since it is a continuation of the personal site rather than a new destination, and it
-carries only the family bones (Fraunces headings, back pill, footer). It holds a shelf whose three
-items are `misc/museum/` (**Digital Museum**, below), `misc/museum/room/` (**The Painted Room**,
-below) and **Oil Paint Tuner** — which since 2026-09-06 is an **outbound link** to
-<https://miya9756.github.io/Oil-Paint-Tuner/> rather than a page in this repo (see its section below). A shelf item is a `.marquee` anchor in that list and
+carries only the family bones (Fraunces headings, back pill, footer). It holds a shelf whose two
+items are `misc/museum/` (**Digital Museum**, below) and **Oil Paint Tuner** — which since
+2026-09-06 is an **outbound link** to <https://miya9756.github.io/Oil-Paint-Tuner/> rather than a
+page in this repo (see its section below). A shelf item is a `.marquee` anchor in that list and
 nothing else, so where it points is not something the pattern cares about.
 
 **The shelf is drawn, and it is drawn in CSS.** `.shelf` is a case: two hairline uprights, a thin
@@ -539,215 +539,216 @@ The viewer pipeline, all in the browser:
 
 ## `misc/museum/room/` — The Painted Room, three illustrations in motion
 
-The museum's **third room** (the page says *Room III*). Three of Mingyang's own drawings, one page
-each, animated in place: the figures breathe, the light can be moved, and a tap does something to
-the water or the clockwork. File names below are relative to `misc/museum/room/` unless they start
-at the repo root.
+The museum's **third room**: three drawings that breathe, sway and answer a tap, each on a page of its
+own. Next door real paintings are 3D-Gaussian captures; here a flat print is posed, relit and rippled in
+the browser by three.js.
 
-| Page | Modules | Print, and its pixel size | A tap |
+| | Lamplight | Untitled (Lilies) | Madoka & Homura |
 | --- | --- | --- | --- |
-| *Lamplight*, 2023: `index.html` | `lamplight.js`, `lighting.js` | `lamplight.webp`, 1200×750 | drops a ripple in the nearest of 13 painted pools |
-| *Untitled (Lilies)*, 2026: `lilies/index.html` | `lilies/animation.js`, `lilies/rig.js`, `lilies/light.js` | `lilies/print.webp`, 1200×849 | drops a ripple at the nearest wet pixel of `lilies/water.png` |
-| *Madoka & Homura*: `madoka/index.html` | `madoka/animation.js`, `madoka/rig.js` | `madoka/print.webp`, 633×1200 | runs a glint round the nearest of four wheels |
+| page | `room/` | `room/lilies/` | `room/madoka/` |
+| module | `lamplight.js`, `lighting.js` | `lilies/animation.js`, `rig.js`, `light.js` | `madoka/animation.js`, `rig.js` |
+| print | 1200 × 750, 2023 | 1200 × 849, 2026 | 633 × 1200 |
+| made of | a Blender relief and a water bed | a skinned sheet and two cut-out layers | a posed sheet and one cut-out layer |
+| a tap | ripples the water | ripples the water | sends a glint round a gear |
 
-All three load the same `viewer.js` and `room.css`. The museum page reaches the room through its
-`.nextroom` pill, which is a **door** rather than a third entry in `SCENES`: there is no bundle to
-hang and no wall label to build.
+**It is a separate page rather than a third entry in `SCENES`.** That table is the wall next door:
+everything in it is a bundle the splat renderer can hang. The museum page reaches this one through a
+`.nextroom` pill under the light switch, a **door** rather than a picker entry, because putting it in
+`.picks` would promise the picture was about to swap in place.
 
-**It used to be a walkable flooded salon** with five Oil Paint Tuner prints on its walls. The salon
-went in `11ff594` (2026-12-14), the prints in `6087b2b` (2026-12-22) and view tilting in `445eb91`
-(2026-12-22). All of it is in git history; none of its advice about columns, frames, shadow maps or
-the volumetric applies to what is here now.
+**This was a different exhibit until 2026-12-14**: a walkable flooded ruin with five Oil Paint Tuner
+paintings on its walls, a planar reflection and a volumetric beam. `11ff594` removed the salon and
+`6087b2b` the last of the five prints. `3141e7a` is the final commit that has it, with `water.js`,
+`details.js` and `materials.js`; its design notes are in this file's history. Leftovers that nothing uses:
+`tools/bake_room_paintings.py`, which writes to a `paintings/` folder no page reads, and the `.gitignore`
+entry for `bake_room_type.py`, which is gone. (The `oil_tune_*.png` rule beside it still keeps 86 MB of
+masters out of a commit.)
 
-### `viewer.js`, the shared half
+### One host, three artworks
 
-It owns the canvas, the controls, the frame loop and the fallback. A drawing is an async factory that
-resolves to `{draw, touch, reset, moveLight, restoreLight}`, picked by the `data-plate` attribute on
-`.illustration` (no attribute means Lamplight).
+`viewer.js` is the only script a page loads, and it owns everything that is not the picture: the
+toolbar, the light tool, pause, full screen, resizing and the draw loop. `data-plate` on `.illustration`
+picks the artwork module (none means Lamplight), and that module exports one async function returning
 
-- **The print is the fallback, and it is already on screen.** `#poster` is visible in the markup and
-  the toolbar is `hidden`; `boot()` swaps them only after the first frame has been drawn. Any
-  rejection, a throw inside `draw()` or a lost GPU device goes to `stillPrint()`, which puts the
-  print back. So a broken module looks like a page that simply does not move. **Read the footer:**
-  *Rendered with WebGPU*, *Rendered with WebGL2* or *Still illustration*. An empty footer label means
-  `viewer.js` itself never ran.
-- **A shader that fails to compile does not reach that fallback.** three logs it and carries on, so
-  the footer still says *Rendered with …*. Only the console tells you.
-- **There are two clocks.** Pause stops the animation clock; the tap clock (`impact` in the two water
-  drawings, `age` in Madoka) keeps running, so a tap on a paused picture still plays out.
-  `draw()` returns whether a tap is still in flight, and a paused loop sleeps when it returns false.
-  Return `true` for ever and a paused page never goes idle.
-- **Reduced motion opens paused**, and Play still works. Checked on Lilies and Madoka: no
-  `viewer.js` frames while idle, frames after a tap, none once it settles. three's own
-  `requestAnimationFrame` loop ticks regardless, so do not count bare rAF calls to test this.
-- **A swipe scrolls the page.** The canvas takes over dragging only while *Move light* is on
-  (`.lighting` sets `touch-action:none`); otherwise a press that moves 5 px stops being a tap.
-- **`#poster`'s `width` and `height` are the coordinate system**, not a layout hint: a tap is scaled by
-  them into the drawing's own pixels, origin top left, Y down. They must equal the `W`/`H` the drawing
-  uses, and `--picture-aspect` in `room.css` must equal their ratio.
-- **The resting light is written in several places**: x −0.15, y 0.7, height 41 % in `viewer.js`
-  (twice), `value="41"` in each page, and the drawings' own initial and `restoreLight()` values
-  (Lamplight's `(-.9, 2.56, 3.35)` is the same point in its units). Change one alone and the light
-  jumps when *Move light* is pressed.
-- **Resolution is capped, not adaptive.** `resize()` supersamples a small stage toward 1200 px and
-  stops at a ratio of 2 or 2.6 M pixels. There is no quality ladder.
-- **Full screen has a fallback.** Where the native API is missing or refused, `.expanded` fills the
-  tab, makes the rest of the page `inert`, and Escape leaves it.
+```js
+{draw(renderer, dt, still, paused), touch(x, y), reset(), moveLight(x, y, h), restoreLight()}
+```
 
-**The `?v=` queries are cache-busters set by hand**, on the line that does the importing. Changing
-`lilies/rig.js` means a new query in `lilies/animation.js`, which has then changed too, and so on up
-through `viewer.js` to the three pages. **Never put one on the three.js import**: every module names
-the same URL, and a query on one of them loads a second copy of the library.
+- **`draw` returns whether a tap is still playing out.** While paused, that is the only thing that keeps
+  the loop alive, so a module that always returns true never lets a paused page go idle.
+- **Everything is authored in the print's own pixels**, origin top left. `viewer.js` turns a tap into that
+  space with the poster's `width` and `height` **attributes**, so those are a coordinate system and not
+  just layout. `--picture-aspect` in `room.css` is the same ratio again (1.6 by default, set on
+  `.work-lilies` and `.work-madoka`).
+- **`touch()` with no arguments is the keyboard's tap** (Space or Enter). Each module's defaults are a
+  point known to land on something: water, or a wheel.
+- **Clocks run on `dt`, clamped to 50 ms**, so a hitch never becomes a jump. A slow machine plays slower
+  instead.
+- **The opening light is written down in several places**: `lampX`/`lampY` and `'41'` in `viewer.js`,
+  `value="41"` on each page's slider, and the starting values in Lamplight (in metres) and Lilies. They
+  agree so that *Move light* starts from where the light already is. Madoka has no light until it is moved.
+- **Only the light tool takes over dragging.** Otherwise a swipe over the picture scrolls the page
+  (`touch-action:manipulation`), and a press that moves 5 px is not a tap. View tilting was removed for the
+  same reason, and `check_room.py` fails if the word *tilt* returns to a page.
+- **The `?v=` tokens are bumped by hand** when the file they name changes. **Never put one on
+  `vendor/three.webgpu.min.js`**: a module is identified by its full URL, so two spellings are two copies of
+  three.js, and objects from one are strangers to the other.
 
-**To add a drawing:** a folder with an `index.html` copied from `madoka/index.html`; a `data-plate`
-name and its entry in `loadArtwork`; a `.work-<name>` rule with `--picture-aspect`; the `.works-nav`
-list, which is repeated in **every** page; and in `tools/check_room.py` both the expected set of
-links and a `check_page()` call.
+### The print is the fallback, and every failure lands on it
 
-### The three drawings
+The `<img id="poster">` is on screen from the first paint and is hidden only **after** the first frame
+has been drawn. A failed download, a module that does not parse, an exception while drawing and a lost
+GPU all go to `stillPrint()`, which puts it back and hides the controls. A lost GPU has to be asked
+about, since three.js does not surface it and every render becomes a silent no-op:
+`renderer.backend.device?.lost`. A reason of `destroyed` is the tab closing and is ignored. That handler
+has never been seen to fire; keep it anyway.
 
-Everything is drawn unlit (`MeshBasicNodeMaterial`, `NoToneMapping`) through an orthographic camera,
-because the print is already lit and already graded. Shading is added to the pigment in TSL, which
-compiles to WGSL and GLSL from one source.
+**The small line in the footer, `#backend`, is what to read when something looks wrong:**
 
-**Lamplight is a relief with the print projected on it.** `lamplight.bin` holds the front faces of 226
-Blender solids: 97,503 vertices, 128,403 triangles, one material region (1–9) per vertex, on a
-12 × 7.5 picture plane. It is gzip around two uint32 counts, delta-coded uint16 X, Y and Z streams,
-delta-coded uint32 indices and the region bytes. `loadCarving()` decodes it and `tools/check_room.py`
-re-reads it the same way.
+| `#backend` | meaning |
+| --- | --- |
+| *Rendered with WebGPU* or *WebGL2* | running |
+| *Still illustration* | the artwork failed, and the reason is a console warning |
+| hidden, and no toolbar | `viewer.js` itself never ran |
 
-- The indices are read through `raw.slice()` rather than a view because their offset is not a multiple
-  of 4, and `Uint32Array` throws on that.
-- Region numbers are behaviour, not labels: `lighting.js` picks silk, skin, hair, metal, petal, velvet
-  or glaze by them, and `livingSurface()` breathes 2–5 and sways 6. 0 is the water bed behind the relief.
-- `relief.png` is the height map the shadow and bounce rays march through (220 levels per metre).
-  `currents.png` is flow in red and green, signed around 128, and pool coverage in blue. All three
-  share the print's frame, so re-cropping `lamplight.webp` means redoing them.
-- The relit version is mixed in at 0.105 at rest and 0.87 once the light is moved. Resting is
-  deliberately not zero.
+Measured on 2026-12-27 by breaking each in turn: a syntax error in `lilies/animation.js` and a missing
+`relief.png` give the second row, a syntax error in `viewer.js` the third. In both the page still looks
+finished, which is the point for a visitor and the trap for whoever is editing.
 
-**Lilies is a skinned print in three layers.** `lilies/ground.webp` is the print with small patches
-painted in behind the flowers and hair; `lilies/lilies.webp` and `lilies/curls.webp` are cutouts laid
-back over it. `lilies/rig.js` binds each vertex once and moves it on the CPU every frame.
-
-- The boxes passed to `foreground()` are each cutout's position and exact pixel size on the print.
-- The ground and the curl roots use the same `bindVertex()` weights, which is what keeps the hairline
-  attached when a head moves. Do not give the curls their own.
-- The joints, hair paths and shadow shapes in `lilies/rig.js` and `lilies/light.js` are hand-placed
-  points in print pixels. The light guides are rasterised from them at load, so there is no file to
-  re-bake, but a changed print means placing them again.
-- With the light at rest `lightMix` is 0 and `illuminate()` returns the pigment untouched. The hair
-  glints and the water's reflected light are added separately and always play.
-
-**Madoka is one print and one matte.** The alpha of `madoka/matte.png` cuts out the wings and hair;
-its RGB is the colour to show **underneath** them, already multiplied by that alpha.
-
-- **Everything repeats every 12 seconds.** `time` wraps at 12, the wind and wing beats are
-  harmonics of that, the gold sweep takes 3 s, and `glints` has 12 entries, one per second. A new
-  period has to divide 12 or the wrap shows as a jump.
-- `edge` in `madoka/rig.js` pins the border so that a moving feather never uncovers the canvas.
-
-**Nothing in this repo makes these assets.** There is no script here for the relief, height map, flow
-maps, cutouts or matte, so treat the committed files as the originals.
+**Under `prefers-reduced-motion` a page opens paused.** Taps and the light still work, and drawing stops
+once a tap has played out. Checked by counting WebGL draw calls: zero at rest on all three pages. (Count
+draw calls, not `requestAnimationFrame`: three.js keeps a loop of its own running regardless.) Off-screen
+and background pages stop drawing too.
 
 ### three.js, vendored
 
-r185, pinned, MIT, with the licence header intact. It is **two files that move together**:
-`vendor/three.webgpu.min.js` imports `./three.core.min.js`. It is vendored rather than fetched from a
-CDN for the same reason as `projects/smv/vendor/`. They are plain git objects, as is `lamplight.bin`.
+**Vendored, not fetched from a CDN**, exactly as `projects/smv/vendor/` is, and it is **two files**:
+`three.webgpu.min.js` imports `./three.core.min.js`, so they live beside each other and move together.
+r185, pinned, MIT, licence header intact, about 1 MB. Shaders are written in TSL, which emits WGSL and
+GLSL from one source, and `WebGPURenderer` falls back to its own WebGL2 backend where WebGPU is missing.
+**`?backend=webgl2` forces that fallback**, which is how to photograph the pages (see *Checking it*).
 
-`WebGPURenderer` drops to its own WebGL2 backend by itself where there is no adapter.
-**`?backend=webgl2` on any of the three pages forces it**, which is the switch to use for screenshots.
+The drawing buffer is supersampled on 1x screens to keep the ink crisp, then capped at 2x and 2.6 million
+pixels. Tone mapping is off everywhere: these are finished drawings, not scenes to expose.
 
-`viewer.js` also watches `renderer.backend.device.lost`, because a lost device otherwise freezes the
-picture while the loop runs on. `reason === 'destroyed'` is ordinary teardown and is ignored. It has
-never been seen to fire: the software adapter's failure below does not resolve it. Do not remove it on
-those grounds.
+### Lamplight
 
-**`crossorigin` is needed on both the preload and `#poster`.** three's `TextureLoader` fetches in CORS
-mode. Without the attribute the preload cannot be matched, and the only sign is a console warning
-(*"a preload … is found, but is not used"*).
+A real relief under an orthographic camera. `lamplight.bin` holds the front faces of 226 Blender solids
+(97,503 vertices, 128,403 triangles), and the drawing is projected straight onto them. The byte layout is
+in the comment inside `loadCarving()`, and `check_room.py` decodes it independently. Each vertex carries a
+**material id**, and `lighting.js` reads it twice, for how it takes light and for how it moves:
 
-### Seeing it
+| id | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| material | plain | silk | skin | hair | metal | petal | metal | velvet | glaze |
+| moves | no | breathes | breathes | breathes | breathes | sways | no | no | no |
 
-**A WebGPU canvas cannot be photographed here.** Playwright returns it black while the page reports
-*Rendered with WebGPU*. This was first found on the workstation and reproduced on all three pages in a
-cloud container on 2026-12-27. Photograph the WebGL2 backend, which comes from the same node graph:
+Metal has two ids because one of them moves with the figure and the other stays put.
 
-```bash
-python3 tools/shoot.py 'misc/museum/room/?backend=webgl2' 'misc/museum/room/lilies/?backend=webgl2' 'misc/museum/room/madoka/?backend=webgl2' --scheme light --wait 4000
-```
+- **`relief.png` is the same surface as a height map, 220 levels per metre.** Shadows and the one-bounce
+  colour bleed are read from it rather than from the mesh, so the two have to be re-exported together.
+- **`currents.png` drives the water.** Red and green are the signed direction of the falls around 128, blue
+  is still-water coverage; dry pixels are exactly `(128, 128, 0)`. A dry tap goes to the nearest pool in a
+  table of ellipses in `touch()`.
+- **Restored is not unlit.** The light always contributes, at strength .105, and .87 once moved. That small
+  share is what keeps the page close to the drawing until someone reaches for the lamp.
+- Breathing is pinned at the seat and the feet, and the sunflowers bend from below the calyx.
 
-`--webgpu` launches Chromium with WebGPU on SwiftShader (see `WEBGPU_ARGS`). It answers one question,
-whether the pages start on that backend; the example in the script's header uses it and photographs a
-black canvas:
+### Untitled (Lilies)
 
-```bash
-python3 tools/shoot.py misc/museum/room/ --webgpu --vp desktop --scheme light --wait 4000
-```
+Three layers from one drawing: `ground.webp`, then `lilies.webp` and `curls.webp` cut out and laid back
+over it. **`ground.webp` is not `print.webp`**: small patches behind the flowers and hair are inpainted, so
+that moving them reveals something. The page's note says so, and it should keep saying so.
 
-- **It prints a harmless error every time:** *OperationError: Instance dropped in popErrorScope*. The
-  software adapter raises it a second or two after load, with or without a screenshot.
-- **It does not print shader errors**, on either backend. They arrive as `console` messages and
-  `shoot.py` listens only for `pageerror`. Confirmed by injecting a broken function: the WGSL and GLSL
-  errors both appeared in the console and the footer still claimed success. After touching TSL, load
-  the page on both backends with the console open, or with a `console` listener.
-- Both backends are slow in software. Lamplight is the worst, at about one frame a second in the
-  cloud container, because it marches a 12-step shadow ray and four bounce samples per pixel. That says nothing about a real GPU,
-  where the frame rate has not been measured.
-- `shoot.py` needs Playwright's **Python** package, which the workstation has in its `4dre` env and
-  the cloud container does not.
+- **`rig.js` skins a grid on the CPU.** Two figures, one upside down, each breathe about their own waist on
+  their own period (4.85 s and 5.36 s), and the head moves rigidly near the eyes. Weights are bound once;
+  each frame only rewrites positions. The curls and the ground share the body weights, which is what keeps
+  the hairline attached. The sleeve crossfades with the torso at the shoulder, so it never lifts twice.
+- **`light.js` draws its own guide maps at load** from coordinates traced over the print: hair strokes,
+  surfaces that catch light off the water, and the few overhangs in the ground that can cast a shadow. The
+  print has no depth, so nothing else in that layer casts. The flowers and curls cast their own, from the
+  same posed vertices they are drawn with. **All of it is hand registration**: a redrawn or recropped print
+  invalidates every number in that file and in `rig.js`.
+- `water.png` is encoded like `currents.png`, with direction in red and green and painted area in blue. The
+  two pools flow at different speeds, and both the skirt's caustics and the ripples read one wave function.
+
+### Madoka & Homura
+
+Two sheets: the whole print, and the hair and feathers cut out in front. **`matte.png` carries two things**:
+its alpha is the cut-out, and its RGB is the colour hidden under the cut's edges, so a lock that moves shows
+sky or metal behind it. Outside the mask the RGB must stay zero, since the base layer adds it.
+
+- **`rig.js` is a list of joints with overlapping weights**, each lagging the last, so a strip bends toward
+  its tip. Wings follow `beat`, hair follows `wind`. Displacement fades to zero at the canvas border, or a
+  feather crossing the crop would pull the edge of the picture into view.
+- The motion is a **12-second loop**: every frequency in `pose()` is a whole number of cycles in 12 s. Keep
+  it that way or the wrap shows.
+- `wheels` lists points on the gears' teeth in order. The ambient glints and a tapped wheel both walk it, and
+  the gold shimmer is limited to ellipses that match those rims.
+
+### Assets
+
+Plain git objects, not LFS. Per page, excluding three.js: Lamplight 1.0 MB,
+Lilies 1.1 MB, Madoka 1.3 MB. **None of these files has a bake script or a master in this repo**, so
+there is no regenerating them from here.
+
+- **Every page also loads the other two prints**, because the thumbnails in *Illustrations* are the full
+  files: 2.1 MB for all three. Small thumbnails would be the first thing to cut if a page has to get lighter.
+- **`crossorigin` on the preload is required and must match the poster's.** Checked by removing it:
+  `print.webp` was fetched twice, and a console warning was the only sign.
 
 ### On the shelf
 
-`.m-room` in `misc/index.html` sits **directly under the museum rather than at the end**: the two museum
-rooms stay adjacent, and nothing is added below the last compartment, so the still life does not move.
-Its title window is not a baked asset. It is `lamplight.webp` itself under a flat `#21152b88` layer, and
-**that layer is all that keeps the title legible**: measured over the whole print against the shelf's
-paper, the worst pixel is 0.89:1 bare, 2.75:1 at the `78` alpha it first had, and **3.32:1** as shipped
-(median 10.7:1). Nothing re-measures it, so do that by hand if the print or the alpha changes. The
-price is that the shelf fetches the full 525 KB print, where the other two windows are 28 and 76 KB.
+`misc/index.html` carries the room as `.marquee.m-room`, **directly under the museum rather than at the end**:
+the two museum rooms stay adjacent, and nothing is added *below* the last compartment, so the still life
+keeps its place and its measured offsets.
+
+Its title window is `lamplight.webp` itself under a flat `#21152b88` tint, set inline in `--type-img`, with
+no baked asset. The tint is the legibility control. Measured against the shelf's paper over the whole image,
+the worst pixel is **3.3:1** and the median 10.7:1, which clears the 3:1 that large text needs; untinted,
+the highlights are lighter than the paper. Re-measure if the drawing or the tint changes.
 
 ### Checking it
 
 ```bash
-python3 tools/check_room.py
-```
-
-```bash
-python3 tools/check_room_water.py
-```
-
-```bash
 python3 .claude/skills/verify-site/verify.py --serve
+python3 tools/check_room.py          # stdlib: posters, controls, navigation, files, the relief
+python3 tools/check_room_water.py    # Pillow: sizes of the maps, and that taps land in water
 ```
 
-- **`tools/check_room.py`** (stdlib) checks each page's poster, controls and links, that every module
-  and most assets exist, and that `lamplight.bin` decodes to valid indices and all nine regions. It also
-  **bans words from the page source**, *tilt* and *Reset view* among them, so that retired controls do
-  not come back; a sentence containing one fails. `#poster`'s `src` must be the bare file name, with no `?v=`.
-- **`tools/check_room_water.py`** (needs Pillow) reads the maps: sizes, modes, and that known wet and
-  dry points in `currents.png` and `lilies/water.png` are what the drawings assume. **Neither script
-  opens a browser**, so neither can see a broken shader.
-- **`verify.py` covers little of this room.** Only Lamplight is in `PAGES`, and no module is in
-  `MODULES`. Its CSS and page-chrome checks read inline `<style>` blocks and this room's styles are in
-  `room.css`, so keep `--bg` there and each page's `theme-color` in step by hand. It reports *0
-  referenced* ids because the lookups are in `viewer.js`; of those, `label`, `status`, `backend`,
-  `light-bar` and `restore-light` are checked by nothing. Listing `madoka/rig.js` needs a fix first:
-  the `url(` pattern matches inside its `curl(…)` call and reports a missing file.
-- **Syntax-check the modules with `node`, not `esprima`.** The snippet in the museum section reads an
-  inline script, and esprima 4.0.1 rejects five of these eight modules as written. Where there is no
-  `node`, load the page and read the footer.
+All three are offline and none of them renders anything. What they cannot see:
+
+- **Ids used only by `viewer.js`.** `verify.py` matches ids within one HTML file, and `check_room.py`
+  requires seven of the twelve. Deleting `#status` passes both.
+- **`room.css`.** The brace, comment and page-chrome checks read inline `<style>` only. `color-scheme`, the
+  `html` background and a `--bg` equal to each page's `theme-color` are all there, but by hand.
+- **Assets named without `./`**, which is how every module names its textures. The two room tools
+  name them instead, so a new texture needs adding to one of them.
+- **Syntax.** The esprima check used elsewhere in this file does not work here: 4.0.1 rejects five of the
+  eight modules, valid as they are, for `import.meta`, dynamic `import()` and `?.`. Use `node --check` where
+  there is a node, and otherwise open the page and read `#backend`.
+
+**To look at the pictures, use the WebGL2 route.** Playwright cannot photograph a WebGPU canvas on a machine
+without a GPU: the page runs and reports WebGPU, and the screenshot comes back blank or as black and white
+blocks. It is the same shader source either way:
 
 ```bash
-for f in misc/museum/room/*.js misc/museum/room/lilies/*.js misc/museum/room/madoka/*.js; do node --input-type=module --check < "$f" && echo "ok $f"; done
+python3 tools/shoot.py "misc/museum/room/?backend=webgl2" --wait 3000
 ```
 
-**`tools/bake_room_paintings.py` has no consumer.** It resized five Oil Paint Tuner masters into the
-prints the salon hung. Those prints are deleted, the table it prints aspect ratios for is gone, and the
-masters were never committed, so in a clone it exits 1 at the first missing one. Run where the masters
-do exist, it would write five files that nothing references. What it still holds is a record of how the
-WebP quality was chosen.
+`tools/shoot.py --webgpu` is still worth running to see that the WGSL compiles and nothing throws, with a
+generous `--wait`. It serves over `http://127.0.0.1` because `navigator.gpu` needs a secure context.
+
+### Adding a fourth illustration
+
+A folder with an `index.html` and an `animation.js`, then the places that have to be told:
+
+1. `loadArtwork` in `viewer.js`, keyed by the page's `data-plate`.
+2. `room.css`: `--picture-aspect` on the page's `.work-<name>` class, unless it is 1.6.
+3. The *Illustrations* list, which is repeated in every page. `check_room.py` compares the lists and fails on
+   one that was missed.
+4. `check_room.py`: the exhibit set, the asset list and a `check_page()` call.
+5. `PAGES` and `MODULES` in `verify.py`.
 
 ## `misc/oilpaint/` — the Oil Paint Tuner, which is NO LONGER IN THIS REPO
 
