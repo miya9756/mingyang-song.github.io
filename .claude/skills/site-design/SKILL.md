@@ -59,173 +59,73 @@ the viewer. A tint that is meant to be seen needs to be a colour, not a rounding
 
 ## Landing page
 
+One column field of 12, one gutter (`--gut`), one radius (`--r`, 0), Inter only. The masthead is a
+poster - painting, glass, the name in caps - and everything under it is a document: opaque cards on
+flat paper. The stylesheet's own comments carry the detail; this section is what must not drift.
+
 ### Tokens
-Every colour is a `:root` var with a `prefers-color-scheme: light` counterpart. **Add both
-or neither** — a var defined in only one theme fails silently in the other.
+Every colour is a `:root` var with a `prefers-color-scheme: light` counterpart. **Add both or
+neither** - a var defined in only one theme fails silently in the other.
 
-`--bg --surface --fg --dim --accent --line --accent-ring --shadow --grad-wash` are per-theme.
-`--grad` (periwinkle `#6e89e0` → amber `#e0a34c`) is theme-independent and is **the**
-active-state accent. Change it in one place to retint every card.
+**`--surface` is what a card sits on; `--bg` is what the page sits on.** `--surface` is always a step
+from `--bg` *toward the light* (`#fffefb` over `#f4f2ec`, `#191d24` over `#0e1014`), so one token means
+"raised" in both themes. `--grad` (periwinkle to amber) is theme-independent and is the only accent
+gradient: the painting's bottom edge, the hover rule, the hovered numeral, the one `.flag`.
 
-**`--surface` is what a card sits on; `--bg` is what the page sits on.** Cards used to be
-`background:transparent`, which on the warm paper `--bg` made them hairline boxes that only
-became objects on hover. `--surface` is always a step *away from* `--bg` in the direction of
-more light — `#fdfbf6` over `#f4f2ec` in light, `#161a20` over `#0e1014` in dark — so the same
-token expresses "raised" in both themes without a per-theme rule. Anything card-like uses it;
-anything page-like uses `--bg`.
+### The grid
+Three spans, and a fourth is how this turns back into a stack of cards: `1/3` the margin (section
+labels, plain type on the paper), `3/13` the field, `1/13` the masthead. Inside a project, a 52px
+numeral column, then `.bfield`'s 1.55 : 1 split. **Two vertical axes run through every project on the
+page** - where titles start and where metadata or an upright figure starts. Do not give a row a
+content-sized right column; it is the first thing to break them.
 
-### The card is the click target
-Cards are `<a class="card">` wrapping their whole content — never a card with a link
-inside it. That makes the entire tile clickable and gives keyboard users one stop.
-Consequences to respect:
+### Cards
+- `.card` - opaque `--surface`, hairline, square, near-flat shadow. The only raised thing on the paper.
+- `.band` (`.banner` / `.split`, chosen by the teaser's shape) - one project, and the whole card is
+  one `<a>`.
+- `.group` - several projects under one numeral. The card is not a link; each `.grow` row is. Grouping
+  is done by the numeral column staying empty and by hairlines that never cross it. No nested boxes.
+- `.art` - picture edge to edge with its own light-on-dark text on a scrim.
 
-- `:focus-visible` must stay styled. A card with an invisible focus state is unusable by keyboard.
-- Add `:focus-visible` alongside every `:hover` rule, or the two states diverge.
-- `<a>` is transparent content, so `<h3>`/`<p>`/`<div>` inside it is valid — but a `<span>`
-  cannot contain an `<h3>`. Use `<div>` for block wrappers inside a card.
+**The `<a>` is the click target**, never a card with a link inside it, so the whole tile is clickable
+and gives keyboard users one stop. Add `:focus-visible` beside every `:hover`. A `<span>` cannot
+contain an `<h3>`; use `<div>` for block wrappers inside the `<a>`.
 
-### Gradient border technique
-`border-color` cannot take a gradient, and `border-image` flattens `border-radius`. The
-active state layers three backgrounds with different clip boxes:
+**Hover is a rule that draws itself across the project's top edge** (on a `.grow`, exactly over its
+hairline), plus the numeral taking the gradient. No lift, no bloom, no gradient border. Gradient text
+needs `background-clip:text` + `color:transparent` **and** `-webkit-text-fill-color:transparent`
+(Safari ignores `color` alone, and the failure is invisible text).
 
-```css
-background: var(--grad-wash)                              padding-box,  /* faint interior tint */
-            linear-gradient(var(--surface),var(--surface)) padding-box,  /* opaque interior     */
-            var(--grad)                                    border-box;   /* the 1px ring        */
-```
+**One accent focal point per project**: the CTA. Tags are `--dim`.
 
-The opaque interior must be **`--surface`, matching the card's resting background** — if the two
-disagree the card changes colour under the cursor instead of just lifting, which reads as a bug.
+### The painting (`.hero::before`) and the glass (`.pane`)
+**A picture is not a ground.** Fixed behind the whole page, the painting held the lightest and the
+darkest tone on screen and more detail than any card, and the glass that kept text readable tinted
+every card with it. That is true of any picture, so it is bounded to the masthead rather than swapped
+or faded. Do not put one back behind the projects.
 
-with `border-color:transparent`. **This uses the `background` shorthand, so anything that
-also wants a background on the card will be overwritten.** That is why `.card.art` puts its
-photo on a `::before` instead — so the card keeps its gradient border. Do the same for any
-future image-backed card.
+- **To replace it, change `--art-img` in both places and re-run `tools/contrast.py`.** `--art-pos` is
+  the crop. The tall frame is picked by width (600px), because the masthead's shape decides the crop.
+- **In the masthead, text only ever sits on glass.** Unveiled, `--fg` is 1.18:1 over the purple city.
+- **The veil (`--sheet`) is the legibility, the blur (`--sheet-glass`) is the look**, which is why the
+  `@supports` fallback raises the veil rather than only dropping the filter.
+- **In light, the filter flattens luminance and then restores chroma, in that order**: contrast
+  depends on luminance alone, colour is what makes the painting legible as one. In dark, `saturate()`
+  is held at 1.9 because 3.6 turned the name panel into an orange plate.
+- Measured over six widths from 1920 to 390: worst run in the masthead 5.88:1 light, 7.35:1 dark; the
+  lowest on the page is `.flag`'s own ink at 5.65:1.
+- **A mid-tone secondary colour cannot work on glass**: contrast collapses whenever the ground's
+  luminance range straddles the text's, and no veil rescues it.
+- Do not add `backdrop-filter:url(#...)` refraction. Safari and Firefox reject it, and an unsupported
+  function drops the whole declaration, taking the contrast floor with it.
 
-Gradient text is `background:var(--grad)` + `background-clip:text` + `color:transparent`
-**and** `-webkit-text-fill-color:transparent` (Safari ignores `color` alone here, and the
-failure mode is invisible text).
-
-### One accent focal point per card
-When the tag and the CTA were both accent-coloured, neither read as the action. Metadata is
-`--dim`; exactly one element carries the accent. Keep it that way.
-
-### Variants
-`.card` base · `.card.feat` full-bleed teaser on top, padding moves to `.featbody` ·
-`.card.mini` contact tiles in a `.cards2` auto-fit grid · `.card.art` image-backed, its own
-light-on-dark text since it sits on a photo in both themes · `.card.slot` placeholder.
-
-**`.card.slot` is the one card that is a `<div>`, not an `<a>` — do not "fix" it.** A
-placeholder has no destination, so making it an anchor would put it in the tab order and
-promise a click that goes nowhere. It therefore also has to *neutralise* the base
-`.card:hover` rules (transform, shadow, gradient border, gradient `h3`), because a `<div>`
-is still hoverable. Dashed border marks it as an empty slot. It is also the one card that opts
-back out of `--surface` and the resting shadow (`background:transparent;box-shadow:none`) — an
-empty slot is a hole in the page, not an object on it.
-
-To promote a slot to a real project: swap `<div class="card slot">` for
-`<a class="card feat" href="…">`, wrap the text in `<div class="featbody">`, and add the
-teaser `<img class="teaser">` above it with the file's real pixel `width`/`height` and real
-`alt` text. The inline comment in `index.html` says the same thing at the call site.
-
-### Backdrop photograph (`body::after`) and the frosted sheet (`.wrap::before`)
-
-A full-bleed `position:fixed` painting of Mingyang's, in two frames: `assets/zuri_bg.jpg`
-(Zurich at sunset, landscape) and `assets/bg_portrait.jpg` (the pier, portrait). They replaced
-`assets/web_bg.png`, the corner line drawing; that asset and `tools/bake_web_bg.py` are still in
-the repo but nothing references them. So is `assets/bg_landscape.jpg`, the first landscape frame.
-
-- **The pair is chosen by `@media (orientation: portrait)`, not by a width breakpoint.** The
-  query asks exactly what the crop cares about: `cover` throws away the long axis, so the 16:9
-  landscape frame arrives on a phone as a vertical slice. Orientation also gets a narrow desktop
-  window right, which a `max-width` rule would not. The url lives in `--art-img`, so only the
-  substituted one is ever fetched.
-- **`.wrap` must keep `position:relative;z-index:1`.** `body::after` is positioned, so without
-  it the painting paints *over* the text. This is the one place on the landing page where a
-  stacking context is deliberate, and it is also what puts `.wrap::before` above the painting.
-- **The tone is a runtime filter, not baked, because the two themes pull opposite ways** — dark
-  presses the painting down into the ink with `brightness(.4)`, light leaves it near its own
-  weight. One JPEG cannot carry both, so `--art-op` / `--art-filter` stay tokens; both themes
-  define both, per the token rule.
-- **`--art-op` and `--art-filter` are taste, and `--sheet` is legibility. Do not confuse them.**
-  The painting once ran at a quarter opacity because that was the entire contrast budget: body
-  text sat straight on it. It runs at full strength now because `.wrap::before` gives the text a
-  ground instead. Changing the picture or its filter is therefore a free choice — re-measuring
-  the sheet afterwards is not.
-
-**The frosted sheet is the answer to "the grey text is unreadable", and it is the only one that
-works here.** Over the Zurich painting, unveiled, `--fg` measures **1.18:1** against the purple
-city in light mode and `--dim` sits under 4.5:1 across half the frame in dark. No text colour
-fixes that: the picture runs from a yellow sky to a dark city *within one screen*, so any single
-colour fails on one half of it. Nor does `contrast-color()` — it resolves against a declared
-colour, never against what is actually painted behind. Five things are load-bearing:
-
-- **The veil is the legibility; the blur is the look.** `--sheet` is a translucent `--bg` and is
-  what the contrast is measured on. `--sheet-glass` (the `backdrop-filter`) only decides whether
-  the show-through reads as glass or as a picture at low opacity. That split is why the
-  `@supports` fallback raises the veil rather than simply dropping the filter.
-- **THE FILTER CHAIN FLATTENS LUMINANCE AND THEN RESTORES CHROMA, AND THAT ORDER IS THE TRICK.**
-  Contrast ratio is a function of luminance alone, so luminance variation is what breaks text —
-  and colour is what makes the painting legible *as* a painting. `contrast(.35)` crushes both,
-  `brightness(1.55)` puts the flattened result back on the paper, `saturate(3.6)` hands back only
-  the colour. Measured against the plain frosted sheet it replaced: chroma spread more than
-  **quadruples** (5.1 → 20.7 on the landscape) while luminance spread **falls** (12.3 → 8.4). More
-  picture and safer text at once — which is what paid for the veil coming down from .82 to .64 and
-  the blur from 20px to 12px. Removing either function inverts the effect. Dark needs no
-  `contrast()`, since `body::after`'s `brightness(.4)` has already crushed the range, so its chain
-  is deliberately one function shorter.
-- **The two themes need very different veils — .64 against .28 — and that is not an oversight.**
-  `body::after` already presses the painting toward `--bg` in dark, so it barely has to be
-  covered; in light it arrives at full weight over paper.
-- **The numbers are measured, over both assets, blurred and toned exactly as the CSS does it.**
-  Worst pixel under the column: `--fg` 11.6:1 / `--dim` 4.84:1 light, 10.2:1 / 4.83:1 dark; the
-  no-`backdrop-filter` fallback (.90 / .86) gives 4.99:1 / 6.57:1. **`--dim` is always the floor,
-  and it is close** — two points of veil is about .09 of contrast ratio, so .62 / .26 is the edge
-  of AA and below it is not.
-- **The rim, the sheen and the cast shadow are free, and they are most of the glass.** They paint
-  once into the element's own layer; only the `backdrop-filter` is resampled as the sheet scrolls
-  over a fixed painting. That is also the argument against going further: real edge refraction
-  needs `backdrop-filter:url(#…)` with an `feDisplacementMap`, which Chrome has and Safari and
-  Firefox do not — and an unsupported function invalidates the **whole** declaration, taking the
-  blur and therefore the contrast floor with it. **Do not add it.**
-- **`z-index:-1`, and the horizontal inset only above 900px.** The negative index keeps the sheet
-  behind `.wrap`'s content while staying inside the stacking context `.wrap` opens, which is both
-  what puts it over the painting and what lets `backdrop-filter` see the painting. `.wrap` is the
-  full viewport width on a phone, so the `-28px` overhang that makes the sheet read as an object
-  on a desktop would push a horizontal scrollbar there. Its `border-radius` is the cards' 12px,
-  not a rounder one of its own — the sheet is the ground the cards sit on, and two different
-  corner radii in one column read as two design systems. The rim reuses the card pattern's
-  gradient-border technique (veil clipped to `padding-box` over `--sheet-rim` clipped to
-  `border-box`), for the same reason the cards do: `border-color` takes no gradient and
-  `border-image` flattens the radius.
-
-**`.stamp` is the painting's caption, and it lives in the gutter.** *October 20, 2023 / 18:18
-Zürich*, fixed to the viewport's bottom-left, standing on the picture rather than on the sheet.
-Three decisions:
-
-- **White in both themes, measured not assumed.** The picture's bottom-left corner stays dark
-  under either `--art-filter`, and over the box the caption actually occupies white measures at
-  worst **5.7:1**, typically 9–19:1, across 1280×1024 / 1440×900 / 1920×1080 / 2560×1440. No
-  scrim needed. The `text-shadow` is insurance for a future painting, not what makes this one
-  legible — re-measure if the picture is swapped for a lighter one.
-- **`@media (min-width:1150px) and (orientation:landscape)`, and both halves are load-bearing.**
-  The width is the gutter: the sheet is 864px wide with its overhang, so 1150px leaves 143px a
-  side and narrower puts the caption under the glass. The orientation is the same question the
-  backdrop asks — a tall desktop window can be 1200px wide and still be showing the portrait
-  frame, which has no room for it and was never measured.
-- **`aria-hidden`**, because the painting it captions is a CSS background and does not exist for
-  a screen reader. Read aloud, a bare date and city after the footer is an orphan.
-
-**The shipped JPEGs are derived; the masters are not in the repo.** `.gitignore` names them so
-`git add assets/` cannot take them. There is no bake script because the transform is a plain
-resize and encode:
+**The shipped JPEGs are derived; the masters are not in the repo** (`.gitignore` names them). There is
+no bake script because the transform is a plain resize and encode, 200-350 KB each:
 
 ```bash
 ffmpeg -y -i <landscape master>.png -vf "scale=1920:1080:flags=lanczos" -q:v 4 assets/<name>.jpg
 ffmpeg -y -i <portrait master>.png  -vf "scale=1170:2080:flags=lanczos" -q:v 4 assets/bg_portrait.jpg
 ```
-
-200-350 KB each, in family with the teasers.
 
 ### Motion
 Every transition and animation must be switched off in the existing

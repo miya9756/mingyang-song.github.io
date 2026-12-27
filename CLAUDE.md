@@ -15,29 +15,37 @@ machine). The substantial piece is
 `projects/smv/` — a 100 % client-side player for compressed dynamic 3D-Gaussian
 ("4D-GS") scenes, the results site for *SmoothMotionVectors* (SIGGRAPH 2026).
 
-**Under band 01 hangs a thin band, `.band.thin`, linking OUT to the SMV Viewer Prototype**
-(<https://miya9756.github.io/smv-viewer-prototype/>, repo `miya9756/smv-viewer-prototype`, checked out at
-`/media/disk2/repos/smv-viewer-prototype`), added 2026-11-01. That is a separate, web-only repo: a cut-down
-copy of `smoothmotionvector-assets/web/player_browser` (decode path verbatim, no relighting, fly and
-orbit) holding every Neural 3D Video and MeetRoom run of the paper's table, CC BY-NC-ND 4.0, checked and
-deployed by its own Actions workflow. **Nothing of it is committed here, and that is what keeps the
-`neur3d` rule under *Conventions* intact** — those scenes show people, and this repo only links to them.
-Do not pull the player or its scenes into `projects/`. The band is a project band with the figure removed
-and the weight dropped: one row, a `↳` in the numeral column instead of a number of its own (so 02-04
-keep theirs), and on a phone the hook is hidden, since above the title it would point at nothing.
+**Project 01 is a GROUP of three, `.group`, since 2026-12-27: "Dynamic 3D compression".** One card, one
+numeral, three rows (`.grow`), each its own `<a>`: SmoothMotionVectors (with the group's only figure), the
+Viewer prototype and the Trajectory Encoder Agent. **What groups them is the numeral column** - 01 stands
+once at the top, the column under it stays empty, and the hairlines between rows are drawn across the text
+column only. So there are no nested boxes, no indents and no second numbering, and 02-04 keep their
+numbers. Every row is `.bfield`'s own split, which puts titles and metadata on the same two vertical axes
+as every other project (measured identical, 459.7 and 950.4 px at 1440); a row that sizes its right column
+to its content, as the thin band it replaced did, breaks that. A fourth member is one more `.grow`.
 
-**The landing page's backdrop is a full-bleed photograph now, and there are two of them.**
-`assets/bg_landscape.jpg` and `assets/bg_portrait.jpg` — Mingyang's own paintings of the lake —
-are picked by `@media(orientation:portrait)`, since `cover` throws away the long axis and the 16:9
-frame would arrive on a phone as a slice of water. They replaced the corner line drawing;
-`assets/web_bg.png` and `tools/bake_web_bg.py` are still in the repo but nothing references them.
-The masters (14-15 MB) are gitignored, only the derived JPEGs ship, and **the opacities are
-run at full strength, and the text's legibility is carried by a separate frosted sheet**
-(`.wrap::before`, a translucent `--bg` veil plus `backdrop-filter`) rather than by the painting's
-opacity — so `--art-op` / `--art-filter` are a taste control and `--sheet` is the measured one.
-Unveiled, `--fg` reads 1.18:1 over the painting's dark city, which is why no text colour and no
-`contrast-color()` can solve this and the text needs a ground instead. Full rationale in the
-*Backdrop photograph and the frosted sheet* section of `.claude/skills/site-design/SKILL.md`.
+**Two of the rows link OUT, and nothing of either project is committed here:**
+- **SMV Viewer Prototype** (<https://miya9756.github.io/smv-viewer-prototype/>, repo
+  `miya9756/smv-viewer-prototype`, checked out at `/media/disk2/repos/smv-viewer-prototype`): a web-only,
+  cut-down copy of `smoothmotionvector-assets/web/player_browser` (decode path verbatim, no relighting, fly
+  and orbit) holding every Neural 3D Video and MeetRoom run of the paper's table, CC BY-NC-ND 4.0. Linking
+  rather than committing is what keeps the `neur3d` rule under *Conventions* intact - those scenes show
+  people. Do not pull the player or its scenes into `projects/`.
+- **Trajectory Encoder Agent** (<https://miya9756.github.io/trajectory-encoder-agent/>, repo
+  `miya9756/trajectory-encoder-agent`, Apache-2.0): an error-bounded compressor for moving points, meshes
+  and dynamic Gaussian scenes, with its own paper, results page and archives. The row's one sentence is a
+  paraphrase of that repo's README; its home page is built there from its own files.
+
+**The landing page's painting belongs to the masthead, and the projects stand on flat paper** (also
+2026-12-27). It used to be fixed behind the whole page, where it held the lightest and the darkest tone on
+screen and tinted every glass card with whatever was behind it, so the cards did not stand out. That
+follows from using ANY picture as the ground, so the fix bounds the picture rather than swapping it: to
+replace the painting, change `--art-img` (the landscape and the phone one) and nothing else, then re-run
+`tools/contrast.py`. `assets/zuri_bg.jpg` is the wide frame, `assets/bg_portrait.jpg` the one for phones
+(max-width 600px, where the masthead is tall). Below it everything is an opaque `.card` on `--bg`; glass
+(`.pane`) is the masthead's two panels only. `assets/bg_landscape.jpg`, `assets/web_bg.png` and
+`tools/bake_web_bg.py` are in the repo but nothing references them; the masters (14-15 MB) are gitignored.
+Rationale in the *Landing page* section of `.claude/skills/site-design/SKILL.md`.
 
 Under *Elsewhere* it also links two image-backed cards: the external Pixiv gallery and
 `misc/` (**Miscellany**), a shelf for things that belong to no project. That page is not a
@@ -2030,11 +2038,11 @@ stronger buries the palms. Two things are load-bearing:
   would average it away. The transparent corners are filled from their nearest opaque pixel before
   the film blur, or the 7×7 kernel pulls a dark fringe into the rounded edge.
 
-**The band carries an `Updated` flag** (`.flag`, in its `<h3>`), at Mingyang's request, to draw
-eyes to the restored page. It is the one place `--grad` appears at rest, which is why it is loud
-without adding a colour; near-black ink measures 5.4:1 at worst anywhere along the gradient, and its
-drift is switched off under reduced motion. **It is a notice, not a fixture**: remove the span once
-the news is old (the rule can stay for the next one).
+**The `.flag` pill is one at a time, on the newest thing.** It sat on this band as `Updated` from
+2026-10-29 and moved to the Trajectory Encoder Agent's row as `New` on 2026-12-27. It is the one place
+`--grad` appears inside a card at rest, which is why it is loud without adding a colour - and why two of
+them cancel out. Near-black ink measures 5.4:1 at worst along the gradient, and its drift is switched off
+under reduced motion. **It is a notice, not a fixture**: remove the span once the news is old.
 
 **Still in the repo from the old page:** `assets/grain_example.jpg` (referenced by no page),
 credited in `LICENSE` along with the teaser's Kodak source. `verify.py` lists the page in `PAGES`
