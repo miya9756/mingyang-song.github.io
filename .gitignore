@@ -13,13 +13,9 @@ hs_err_pid*.log
 assets/horizontal_bg.png
 assets/vertical_bg.png
 
-# Painted Room masters. 14-20 MB each, 86 MB the set; only the derived
-# misc/museum/room/paintings/*.webp ship. tools/bake_room_paintings.py, and CLAUDE.md.
+# Oil Paint Tuner masters, 14-20 MB each and 86 MB the set. The Painted Room no longer shows
+# them; the rule stays so that a copy left in assets/ is never committed.
 assets/oil_tune_*.png
-
-# The Painted Room's cached render, so tools/bake_room_type.py can re-tone without driving a
-# browser again. Derived, and minutes to rebuild rather than an asset anyone needs.
-assets/.room_type_raw.png
 
 # Film-grain analyzer spec: the calibration recipe. Never commit (withdrawn 2026-09-14 ahead of a patent filing).
 assets/grain-analyzer-spec.md
