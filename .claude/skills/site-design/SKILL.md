@@ -98,6 +98,10 @@ needs `background-clip:text` + `color:transparent` **and** `-webkit-text-fill-co
 
 **One accent focal point per project**: the CTA. Tags are `--dim`.
 
+**`.code` says the source is public**, and it is the only way the page says so: do not also write
+"Code" in the `.tag`. Solid `--fg` ink, in `.bmeta` between the tag and the CTA. It is a label,
+since the card is already the link, so put it only where the page the card opens links to the source.
+
 ### The painting (`.hero::before`) and the glass (`.pane`)
 **A picture is not a ground.** Fixed behind the whole page, the painting held the lightest and the
 darkest tone on screen and more detail than any card, and the glass that kept text readable tinted

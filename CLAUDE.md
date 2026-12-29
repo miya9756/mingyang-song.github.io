@@ -36,6 +36,12 @@ to its content, as the thin band it replaced did, breaks that. A fourth member i
   and dynamic Gaussian scenes, with its own paper, results page and archives. The row's one sentence is a
   paraphrase of that repo's README; its home page is built there from its own files.
 
+**A project whose source is public carries the `.code` badge** (since 2026-12-29): today PGNM and the
+Trajectory Encoder Agent. It is a label inside the card's one `<a>`, so the rule is that the page the card
+opens must link to the source. The Viewer prototype's repo is public too, but its page does not link to it,
+so that row has no badge; add one when the player gets a source link. SmoothMotionVectors, SpDef and
+TempFormer have no public code.
+
 **The landing page's painting belongs to the masthead, and the projects stand on flat paper** (also
 2026-12-27). It used to be fixed behind the whole page, where it held the lightest and the darkest tone on
 screen and tinted every glass card with whatever was behind it, so the cards did not stand out. That

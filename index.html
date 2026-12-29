@@ -286,6 +286,15 @@
        color:var(--accent);white-space:nowrap}
   .cta .arrow{display:inline-block;transition:transform .2s}
   .band:hover .cta .arrow,.band:focus-visible .cta .arrow{transform:translateX(4px)}
+  /* THE CODE BADGE: this project's source is public. Solid ink rather than a colour, so it is found
+     at a glance without competing with the CTA, and always between the tag and the CTA: on the
+     metadata axis where .bmeta is a column, in the row where it wraps. It is a label and not a link, because the card is already the <a>:
+     so it goes only on a card whose destination links to the source, or it promises something the
+     click does not deliver. */
+  .code{display:inline-flex;align-items:center;gap:.5em;padding:.5em .75em .5em .65em;
+        font-size:.68rem;font-weight:600;letter-spacing:.13em;line-height:1;text-transform:uppercase;
+        white-space:nowrap;color:var(--surface);background:var(--fg);border-radius:var(--r)}
+  .code svg{width:1.35em;height:1.35em;flex:none;fill:none;stroke:currentColor;stroke-width:2.4}
   /* THE "UPDATED" FLAG IS THE ONE PLACE THE GRADIENT SHOWS AT REST, and that is what makes it work.
      Everywhere else --grad only appears under the cursor, so a pill of it standing still is the
      loudest thing on the page without adding a colour. Its stops are --grad's, run there and back
@@ -500,7 +509,8 @@
           <p>Moving points and meshes, compressed within an error you choose. It tries several encoders, checks every decoded point against your bound, and keeps the smallest file that passes.</p>
         </div>
         <span class="bmeta">
-          <span class="tag"><span class="live" aria-hidden="true"></span>Paper &middot; Code</span>
+          <span class="tag"><span class="live" aria-hidden="true"></span>Paper</span>
+          <span class="code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 6.5-5.5 5.5 5.5 5.5M15.5 6.5l5.5 5.5-5.5 5.5"/></svg>Code</span>
           <span class="cta">Explore the results <span class="arrow" aria-hidden="true">&rarr;</span></span>
         </span>
       </div>
@@ -533,7 +543,8 @@
         <p>Camera noise and film grain from one explicit model &mdash; a convolution that correlates Gaussian noise across pixels and colours, and a lookup that turns it into the residual a real sensor or film stock leaves. Regrain your own photographs in the browser, read the code, or play with the math.</p>
       </div>
       <span class="bmeta">
-        <span class="tag"><span class="live" aria-hidden="true"></span>arXiv &rsquo;26 &middot; Code</span>
+        <span class="tag"><span class="live" aria-hidden="true"></span>arXiv &rsquo;26</span>
+        <span class="code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 6.5-5.5 5.5 5.5 5.5M15.5 6.5l5.5 5.5-5.5 5.5"/></svg>Code</span>
         <span class="cta">Playground <span class="arrow" aria-hidden="true">&rarr;</span></span>
       </span>
     </div>
