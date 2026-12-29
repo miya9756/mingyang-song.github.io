@@ -16,7 +16,7 @@ machine). The substantial piece is
 ("4D-GS") scenes, the results site for *SmoothMotionVectors* (SIGGRAPH 2026).
 
 **Project 01 is a GROUP of three, `.group`, since 2026-12-27: "Dynamic 3D compression".** One card, one
-numeral, three rows (`.grow`), each its own `<a>`: SmoothMotionVectors (with the group's only figure), the
+numeral, three rows (`.grow`), each with its own link: SmoothMotionVectors (with the group's only figure), the
 Viewer prototype and the Trajectory Encoder Agent. **What groups them is the numeral column** - 01 stands
 once at the top, the column under it stays empty, and the hairlines between rows are drawn across the text
 column only. So there are no nested boxes, no indents and no second numbering, and 02-04 keep their
@@ -38,9 +38,10 @@ to its content, as the thin band it replaced did, breaks that. A fourth member i
   paraphrase of that repo's README; its home page is built there from its own files.
 
 **A project whose source is public carries the `.code` badge** (since 2026-12-29): PGNM, the Trajectory
-Encoder Agent and the Viewer prototype. It is a label inside the card's one `<a>`, so the rule is that the
-page the card opens must link to the source; the player's link is at the end of its intro, in its own repo,
-and was added for this. SmoothMotionVectors, SpDef and TempFormer have no public code.
+Encoder Agent and the Viewer prototype. **The badge is itself the link to the GitHub repo**, and the rest
+of the card opens the project. SmoothMotionVectors, SpDef and TempFormer have no public code. An `<a>`
+cannot hold another, so a project card is a `<div>`: the link is the title, `a.cover`, whose `::before` is
+laid over the whole card, and `.code` sits above it.
 
 **The landing page has a light/dark switch, `#mode`, top right of the masthead** (since 2026-12-29). It is
 the only themed page here, so it is the only one with a switch, and the choice does not follow a visitor

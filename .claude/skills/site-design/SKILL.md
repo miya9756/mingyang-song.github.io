@@ -84,14 +84,17 @@ content-sized right column; it is the first thing to break them.
 ### Cards
 - `.card` - opaque `--surface`, hairline, square, near-flat shadow. The only raised thing on the paper.
 - `.band` (`.banner` / `.split`, chosen by the teaser's shape) - one project, and the whole card is
-  one `<a>`.
+  one target.
 - `.group` - several projects under one numeral. The card is not a link; each `.grow` row is. Grouping
   is done by the numeral column staying empty and by hairlines that never cross it. No nested boxes.
 - `.art` - picture edge to edge with its own light-on-dark text on a scrim.
 
-**The `<a>` is the click target**, never a card with a link inside it, so the whole tile is clickable
-and gives keyboard users one stop. Add `:focus-visible` beside every `:hover`. A `<span>` cannot
-contain an `<h3>`; use `<div>` for block wrappers inside the `<a>`.
+**The whole tile is the click target.** A project card (`.band`, `.grow`) is a `<div>` whose title holds
+the link, `a.cover`; its `::before` covers the card. That is what lets `.code` be a second link, since an
+`<a>` cannot hold another. Write a card's active state against the cover, never the card:
+`:has(.cover:is(:hover,:focus-visible))`. The card's own `:hover` is also true over the badge, which goes
+somewhere else. `.art` and `.crow` have one destination, so they are still plain `<a>` tiles. Add
+`:focus-visible` beside every `:hover`.
 
 **Hover is a rule that draws itself across the project's top edge** (on a `.grow`, exactly over its
 hairline), plus the numeral taking the gradient. No lift, no bloom, no gradient border. Gradient text
@@ -101,8 +104,9 @@ needs `background-clip:text` + `color:transparent` **and** `-webkit-text-fill-co
 **One accent focal point per project**: the CTA. Tags are `--dim`.
 
 **`.code` says the source is public**, and it is the only way the page says so: do not also write
-"Code" in the `.tag`. Solid `--fg` ink, in `.bmeta` between the tag and the CTA. It is a label,
-since the card is already the link, so put it only where the page the card opens links to the source.
+"Code" in the `.tag`. Solid `--fg` ink, in `.bmeta` between the tag and the CTA; it takes `--grad` under
+the pointer. It links straight to the GitHub repo, with an `aria-label` that names the project, because
+several links called "Code" cannot be told apart in a screen reader's list.
 
 ### The painting (`.hero::before`) and the glass (`.pane`)
 **A picture is not a ground.** Fixed behind the whole page, the painting held the lightest and the
