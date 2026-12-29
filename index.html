@@ -181,7 +181,7 @@
      the name block, the portrait spanning both rows on the right, and the backdrop's caption
      under the name. The empty cell that leaves (columns 5-8 of row 2) is the composed void the
      whole layout is built around; the painting is what fills it. */
-  .mastrow{position:relative;max-width:1180px;margin:0 auto;padding:7vh 30px 44px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
+  .mastrow{position:relative;max-width:1180px;margin:0 auto;padding:max(7vh,64px) 30px 44px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
            column-gap:var(--gut);row-gap:20px}
   .mast{grid-column:1/9;grid-row:1;padding:34px 34px 30px}
   .pcard{grid-column:9/13;grid-row:1/3}
@@ -213,6 +213,23 @@
   .stamplbl{display:block;font-size:.62rem;font-weight:600;letter-spacing:.2em;text-transform:uppercase;
             color:var(--dim);margin-bottom:.5em}
   .stamptxt{display:block;font-size:.78rem;letter-spacing:.06em;color:var(--fg);line-height:1.5}
+  /* THE THEME SWITCH. Glass, because it stands on the painting, and in the strip above the panels,
+     flush with the grid's right edge - the strip's 64px floor is this button's room. It names the
+     theme a press gives you. Which of its two faces shows is decided by the same media query as every
+     token, so it cannot disagree with the page. The script that drives it is at the end of <head>,
+     and without JS the button stays hidden and the page follows the system as it always did. */
+  .mode{position:absolute;top:14px;right:30px;margin:0;padding:0 14px 0 12px;height:36px;
+        font:600 .66rem/1 'Inter',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,Arial,sans-serif;
+        letter-spacing:.17em;text-transform:uppercase;color:var(--fg);cursor:pointer}
+  .mode[hidden]{display:none}   /* so a later display on .mode cannot outrank the attribute */
+  .mode span{display:inline-flex;align-items:center;gap:.75em}
+  .mode svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
+  .mode .to-dark{display:none}
+  @media(prefers-color-scheme:light){.mode .to-dark{display:inline-flex}.mode .to-light{display:none}}
+  .mode::after{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:2px;background:var(--grad);
+        transform:scaleX(0);transform-origin:left;transition:transform .34s cubic-bezier(.2,.7,.2,1)}
+  .mode:hover::after,.mode:focus-visible::after{transform:scaleX(1)}
+  .mode:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   /* ------------------------------ marginal labels ------------------------------ */
   /* The Muller-Brockmann move, and the single cheapest thing here: the section heading leaves the
      content column entirely and becomes a small label in the margin, appearing once at the start of
@@ -392,7 +409,8 @@
   @media(max-width:900px){
     .wrap{grid-template-columns:1fr;row-gap:16px;padding:30px 18px 6vh}
     .mast,.pcard,.stampmod,h2,.band,.group,.art,.art.right,.contact,footer{grid-column:1}
-    .mastrow{grid-template-columns:1fr;row-gap:16px;padding:5vh 18px 30px}
+    .mastrow{grid-template-columns:1fr;row-gap:16px;padding:64px 18px 30px}
+    .mode{right:18px}
     h2{padding:14px 0 0}
     .mast,.pcard,.stampmod{grid-row:auto}
     .mast{padding:26px 22px 24px}
@@ -430,7 +448,7 @@
 
   /* Everything that moves is switched off here, in the same edit that added it. */
   @media(prefers-reduced-motion:reduce){
-    .band::after,.grow::after,.bidx,.cta .arrow,.cval,.art::before{transition:none}
+    .band::after,.grow::after,.mode::after,.bidx,.cta .arrow,.cval,.art::before{transition:none}
     .band:hover::after,.band:focus-visible::after,.grow:hover::after,.grow:focus-visible::after{transform:none}
     .band:hover .cta .arrow,.band:focus-visible .cta .arrow,
     .grow:hover .cta .arrow,.grow:focus-visible .cta .arrow{transform:none}
@@ -438,10 +456,57 @@
     .live,.flag{animation:none}
   }
 </style>
+<script>
+/* THE THEME SWITCH FLIPS THE STYLESHEET'S OWN prefers-color-scheme QUERIES; it adds no second set of
+   tokens. Every colour above stays declared once per theme, and a press rewrites those queries to
+   `all` or `not all`, so a new token needs nothing here - as long as its rule is a plain
+   @media(prefers-color-scheme:light|dark). Combined with another condition it would be missed; nest
+   it inside that condition instead, as the 700px block does.
+   Here in <head>, before the first paint, so a remembered choice never flashes the other theme.
+   Pressing back to the system's own theme FORGETS the choice, so the page follows the system again. */
+(function(){
+  var KEY='mingyang-song.theme';   // every *.github.io/<repo> page shares one localStorage, hence the prefix
+  var sys=matchMedia('(prefers-color-scheme: light)'),pick=null,btn=null,rules=[],metas=[],tint={};
+  (function walk(list){
+    for(var i=0;i<list.length;i++){
+      var r=list[i],m=r.media&&/^\(prefers-color-scheme:\s*(light|dark)\)$/.exec(r.media.mediaText);
+      if(m)rules.push({media:r.media,query:r.media.mediaText,theme:m[1]});
+      if(r.cssRules)walk(r.cssRules);
+    }
+  })(document.querySelector('style').sheet.cssRules);
+  document.querySelectorAll('meta[name="theme-color"]').forEach(function(el){
+    var t=/light/.test(el.media)?'light':'dark';tint[t]=el.content;metas.push({el:el,theme:t});
+  });
+  function system(){return sys.matches?'light':'dark'}
+  function apply(){
+    rules.forEach(function(r){r.media.mediaText=!pick?r.query:r.theme===pick?'all':'not all'});
+    metas.forEach(function(m){m.el.content=tint[pick||m.theme]});
+    document.documentElement.style.colorScheme=pick||'';
+    if(btn)btn.setAttribute('aria-label','Switch to '+((pick||system())==='light'?'dark':'light')+' mode');
+  }
+  try{var s=localStorage.getItem(KEY);if(s==='light'||s==='dark')pick=s}catch(e){}
+  apply();
+  if(sys.addEventListener)sys.addEventListener('change',apply);
+  document.addEventListener('DOMContentLoaded',function(){
+    btn=document.getElementById('mode');
+    btn.addEventListener('click',function(){
+      var next=(pick||system())==='light'?'dark':'light';
+      pick=next===system()?null:next;
+      try{if(pick)localStorage.setItem(KEY,pick);else localStorage.removeItem(KEY)}catch(e){}
+      apply();
+    });
+    apply();btn.hidden=false;
+  });
+})();
+</script>
 </head>
 <body>
 <header class="hero">
   <div class="mastrow">
+    <button class="mode pane chip" id="mode" type="button" hidden>
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.3 8.3 0 1 1 9.8 4a6.6 6.6 0 0 0 10.2 10.2z"/></svg>Dark</span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Light</span>
+    </button>
     <div class="mast pane">
       <h1>Mingyang<br>Song</h1>
       <p class="role">Ph.D. Student between DisneyResearch|Studios &amp; ETH Z&uuml;rich.</p>
@@ -497,6 +562,7 @@
         </div>
         <span class="bmeta">
           <span class="tag"><span class="live" aria-hidden="true"></span>42 scenes</span>
+          <span class="code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 6.5-5.5 5.5 5.5 5.5M15.5 6.5l5.5 5.5-5.5 5.5"/></svg>Code</span>
           <span class="cta">Open the player <span class="arrow" aria-hidden="true">&rarr;</span></span>
         </span>
       </div>

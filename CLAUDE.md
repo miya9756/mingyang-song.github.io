@@ -36,11 +36,19 @@ to its content, as the thin band it replaced did, breaks that. A fourth member i
   and dynamic Gaussian scenes, with its own paper, results page and archives. The row's one sentence is a
   paraphrase of that repo's README; its home page is built there from its own files.
 
-**A project whose source is public carries the `.code` badge** (since 2026-12-29): today PGNM and the
-Trajectory Encoder Agent. It is a label inside the card's one `<a>`, so the rule is that the page the card
-opens must link to the source. The Viewer prototype's repo is public too, but its page does not link to it,
-so that row has no badge; add one when the player gets a source link. SmoothMotionVectors, SpDef and
-TempFormer have no public code.
+**A project whose source is public carries the `.code` badge** (since 2026-12-29): PGNM, the Trajectory
+Encoder Agent and the Viewer prototype. It is a label inside the card's one `<a>`, so the rule is that the
+page the card opens must link to the source; the player's link is at the end of its intro, in its own repo,
+and was added for this. SmoothMotionVectors, SpDef and TempFormer have no public code.
+
+**The landing page has a light/dark switch, `#mode`, top right of the masthead** (since 2026-12-29). It is
+the only themed page here, so it is the only one with a switch, and the choice does not follow a visitor
+into the project pages. The page still follows the system until it is pressed; pressing back to the
+system's own theme forgets the choice (`localStorage`, key `mingyang-song.theme`). The script at the end of
+`<head>` rewrites the stylesheet's own `prefers-color-scheme` queries to `all` / `not all`, so there is
+still exactly one light and one dark definition per token. **It only finds a plain
+`@media(prefers-color-scheme:light|dark)`**: never write that query combined with another condition, nest
+the two. Checked by comparing a pressed page with one whose system theme is that one: pixel-identical.
 
 **The landing page's painting belongs to the masthead, and the projects stand on flat paper** (also
 2026-12-27). It used to be fixed behind the whole page, where it held the lightest and the darkest tone on

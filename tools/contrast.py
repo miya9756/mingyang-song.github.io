@@ -39,7 +39,7 @@ import numpy as np
 from PIL import Image
 # Every element that carries a run of text. A selector matching nothing is simply skipped, so one
 # list can cover pages that do not share a vocabulary.
-TARGETS = [".role", ".topics li", ".stamplbl", ".stamptxt", "h1", "h2", "h3", "p",
+TARGETS = [".role", ".mode", ".topics li", ".stamplbl", ".stamptxt", "h1", "h2", "h3", "p",
            ".bidx", ".band h3", ".band p", ".tag", ".code", ".cta", ".clbl", ".cval", "footer",
            ".artlbl", ".artval", ".artcta", ".minilbl", ".minival",
            # The oil-paint tuner's runs. Its panes carry small monospace parameter names and an

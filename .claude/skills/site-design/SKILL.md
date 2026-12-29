@@ -65,7 +65,9 @@ flat paper. The stylesheet's own comments carry the detail; this section is what
 
 ### Tokens
 Every colour is a `:root` var with a `prefers-color-scheme: light` counterpart. **Add both or
-neither** - a var defined in only one theme fails silently in the other.
+neither** - a var defined in only one theme fails silently in the other. **Keep that query alone in its
+`@media`** (nest it inside a width query, never `and` the two): the theme switch works by rewriting
+those rules and skips any it does not recognise.
 
 **`--surface` is what a card sits on; `--bg` is what the page sits on.** `--surface` is always a step
 from `--bg` *toward the light* (`#fffefb` over `#f4f2ec`, `#191d24` over `#0e1014`), so one token means
