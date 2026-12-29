@@ -28,7 +28,8 @@ to its content, as the thin band it replaced did, breaks that. A fourth member i
 - **SMV Viewer Prototype** (<https://miya9756.github.io/smv-viewer-prototype/>, repo
   `miya9756/smv-viewer-prototype`, checked out at `/media/disk2/repos/smv-viewer-prototype`): a web-only,
   cut-down copy of `smoothmotionvector-assets/web/player_browser` (decode path verbatim, no relighting, fly
-  and orbit) holding every Neural 3D Video and MeetRoom run of the paper's table, CC BY-NC-ND 4.0. Linking
+  and orbit) holding every Neural 3D Video and MeetRoom run of the paper's table. Its code is MIT since
+  2026-12-29; the scenes stay CC BY-NC-ND 4.0 (Neural 3D Video is itself CC BY-NC), see its `NOTICE`. Linking
   rather than committing is what keeps the `neur3d` rule under *Conventions* intact - those scenes show
   people. Do not pull the player or its scenes into `projects/`.
 - **Trajectory Encoder Agent** (<https://miya9756.github.io/trajectory-encoder-agent/>, repo
