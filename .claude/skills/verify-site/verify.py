@@ -45,7 +45,8 @@ MODULES = ["projects/smv/decode.js", "projects/smv/decode_motion.js",
            "misc/museum/room/lilies/rig.js", "misc/museum/room/lilies/light.js",
            "misc/museum/room/madoka/animation.js", "misc/museum/room/madoka/rig.js",
            "projects/grain/playground.js", "projects/grain/engine.js",
-           "projects/grain/scene.js"]
+           "projects/grain/scene.js",
+           "projects/tempformer/beat.js"]
 
 VOID = {"br", "img", "input", "meta", "link", "hr", "source", "area", "base",
         "col", "embed", "param", "track", "wbr"}

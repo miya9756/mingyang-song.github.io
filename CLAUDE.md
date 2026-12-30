@@ -1986,6 +1986,30 @@ and its three scripts in `MODULES`.
 
 ## `projects/tempformer/` — the sliding-block machine
 
+**The page opens on *The beat* (`beat.js`, 2026-12-30); the bottle machine described below follows it as
+*The seam*.** The bottles were exact but still, and flicker only exists in time. `beat.js` runs the same
+schedule on a picture and shows it twice: a WebGL2 stage where the film passes through a five-frame window,
+and the resulting clip playing under a wipe. What must not drift:
+
+- **The denoiser is a stand-in and the page says so.** Per-frame wavelet shrink, then the 5-in/3-out mix with
+  a table fitted in closed form (`fitTable`, the bottles' objective without an ensemble). Shrinking FIRST is
+  deliberate: a shrink after the mix is nonlinear in the recurrence and blurs what each step buys.
+- **When the retrained network is ready, replace what `simulate()` returns** (`out[24]`, `last[12]`, per step)
+  plus the noisy frames, and nothing below it. That needs, for one static clip and each of the three
+  configurations, every window's three outputs, not only the delivered video: the figure is about the pour
+  that gets thrown away.
+- **The shot is still on purpose.** With no motion, frame-to-frame change IS the flicker.
+- **Measured** (sigma .2, 8-bit levels, hand-over / inside a block): blocks alone **7.0 / 0.8**, + propagation
+  **2.9 / 0.8**, + Overlap Loss **1.9 / 1.8**. The last step raises the inside-block change: it spreads the
+  remainder, it does not remove it, and the copy says that. `ALPHA` = .2 is where the two come out equal;
+  past it the beat returns on the other phase. The Overlap Loss WITHOUT propagation mostly moves the change
+  (about 6.4 / 2.3 there), which is why the page offers steps rather than two independent switches.
+- **`COL.hot` means disagreement and nothing else**: the difference sheet, the glow at a cut, the bars.
+- The propagated frame rises vertically because the previous window's middle pour and this window's first
+  inlet are the same frame. That alignment is the schedule's, so keep one x per frame across both rows.
+- The clean picture is Mingyang's own painting, `assets/tempformer_teaser.jpg`, cropped in `boot()`.
+- `window.__beat` exposes the numbers and the clock, which is how to photograph a chosen moment.
+
 Results page for *TempFormer: Temporally Consistent Transformer for Video Denoising*
 (ECCV 2022, [doi:10.1007/978-3-031-19800-7_28](https://link.springer.com/chapter/10.1007/978-3-031-19800-7_28)),
 built 2026-08-16. Source repo is `~/tempformer` (`video_denoiser/`), same repo the grain page
