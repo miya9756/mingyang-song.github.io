@@ -25,11 +25,11 @@ const DRIFT=.2;                      /* the change per frame the table is fitted
 const ALPHA=.2;                      /* where hand-over and inside-block change come out equal */
 const STEPS=[
   {alpha:0,prop:false,name:'Blocks alone',
-   say:'Each window averages its own five noisy frames, so its pours agree with each other and not with the next window’s. The picture holds for two frames, then jumps.'},
+   say:'Each window averages its own five noisy frames, so its three outputs agree with each other and not with the next window’s. The picture holds for two frames, then jumps.'},
   {alpha:0,prop:true,name:'+ Propagation',
    say:'Each window now starts from the clean frame the last one made, so it inherits that window’s opinion. The jump shrinks, but the hand-over still stands out.'},
   {alpha:ALPHA,prop:true,name:'+ Overlap Loss',
-   say:'The two pours of the shared frame are also trained to agree. What change is left is spread evenly over the frames, so there is no beat for the eye to catch.'}];
+   say:'The two versions of the shared frame are also trained to agree. What change is left is spread evenly over the frames, so there is no beat for the eye to catch.'}];
 const $=(id)=>document.getElementById(id);
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mod=(a,n)=>((a%n)+n)%n;
 const ease=(v)=>{v=clamp(v);return v*v*(3-2*v);}, seg=(p,a,b)=>ease((p-a)/(b-a));
@@ -46,8 +46,9 @@ function solve(M,r){
   for(let i=n-1;i>=0;i--){let s=A[i][n];for(let j=i+1;j<n;j++)s-=A[i][j]*x[j];x[i]=s/A[i][i];}
   return x;
 }
-/* The page's own fit (fitMachine in index.html) in closed form: noise of variance 1 on a random walk
-   of step DRIFT, so the covariances are known and no ensemble is drawn. Propagation makes an inlet a
+/* Least squares in closed form: squared error of both windows' outputs plus alpha times the squared
+   gap at the shared frame, rows summing to 1. The assumed signal is a random walk of step DRIFT
+   under noise of variance 1, so the covariances are known and nothing has to be sampled. Propagation makes an inlet a
    function of the table, so the chain is unrolled UNROLL windows back and iterated to a fixed point. */
 function fitTable(alpha,prop){
   const UNROLL=14,L=2*UNROLL+9,q=DRIFT*DRIFT;
@@ -299,7 +300,9 @@ const rnd=(a)=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math
 const breathe=()=>new Promise(r=>setTimeout(r,0));
 async function boot(){
   const status=$('btStatus'),stageEl=$('btStage'),film=$('btFilm'),pic=$('btPic'),ctx=pic.getContext('2d');
-  const stage=makeStage(film);
+  /* without WebGL2 the clip, the steps and the bars still run; only the machine is missing */
+  let stage=null,why='';
+  try{stage=makeStage(film);}catch(e){console.warn(e);film.hidden=true;why='The 3D view needs WebGL2, which this browser did not provide. The clip below still plays.';}
   const img=new Image();img.src=film.dataset.src;await img.decode();
   /* the crop: the spire, the sky it stands in (flicker shows most on flat tone) and lit windows */
   const c2=document.createElement('canvas');c2.width=W;c2.height=H;
@@ -321,8 +324,8 @@ async function boot(){
   /* the same pixels with their deviation from the clip's own mean multiplied, for the amplified view */
   const LOUD=4,big=sims.map(s=>{const m=new Float32Array(PX*3);for(const o of s.out)for(let i=0;i<m.length;i++)m[i]+=o[i]/N;
     const up=(o)=>o.map((v,i)=>m[i]+LOUD*(v-m[i]));return {out:s.out.map(up),last:s.last.map(up)};}),loud=big.map(s=>s.out.map(o=>rgba(o)));
-  stage.noisy(noisy);
-  status.hidden=true;stageEl.classList.add('ready');
+  if(stage)stage.noisy(noisy);
+  status.hidden=!!stage;status.textContent=why;stageEl.classList.add('ready');
 
   const st={i:0,tau:1.7,play:!calm.matches,fr:0,wipe:.5,dirty:true,seen:true};
   const labels={box:$('btLBox'),feed:$('btLFeed'),twin:$('btLTwin'),diff:$('btLDiff'),bars:$('btLBars'),done:$('btLDone')};
@@ -333,13 +336,14 @@ async function boot(){
     if(cut>0)ctx.putImageData(new ImageData(st.i?set[0][t]:noisy[t],W,H),0,0,0,0,cut,H);
   }
   function machine(){
+    if(!stage||stage.lost())return;
     const L=stage.draw(st.tau,sims[st.i]);
     for(const n in labels){const e=labels[n],{p,a}=L[n];e.style.opacity=a.toFixed(2);
       const w=e.offsetWidth,x=clamp(p[0],8,Math.max(8,L.w-w-8));e.style.transform=`translate(${x.toFixed(1)}px,${p[1].toFixed(1)}px)`;}
     const B=mod(L.k,2);labels.box.className='btl '+(B?'lB':'lA');$('btWho').textContent=B?'Window B':'Window A';
     $('btGap').textContent=L.gap.toFixed(1);
   }
-  const paint=()=>{stage.load(sims[st.i],$('btLoud').checked?big[st.i]:null);st.dirty=true;};
+  const paint=()=>{if(stage)stage.load(sims[st.i],$('btLoud').checked?big[st.i]:null);st.dirty=true;};
   function pick(i){
     st.i=i;const S=sims[i];paint();
     document.querySelectorAll('#btSteps button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
@@ -367,7 +371,7 @@ async function boot(){
   const tick=(now)=>{
     const dt=clamp((now-was)/1000,0,.05);      /* never negative: a first rAF stamp can precede `was` */
     was=now;requestAnimationFrame(tick);
-    if(stage.lost()||!st.seen)return;
+    if(!st.seen)return;
     if(st.play){if(!grab)st.tau+=dt/5.2;st.fr+=dt*12;}           /* 5.2 s a window; the clip at 12 fps */
     const fr=Math.floor(st.fr)%N;
     if(st.dirty||fr!==shown){picture();shown=fr;}
@@ -378,5 +382,5 @@ async function boot(){
   window.__beat={sims,st};             /* read by the headless check, and handy in a console */
 }
 boot().catch(e=>{console.warn(e);$('btStatus').hidden=false;
-  $('btStatus').textContent='This figure needs WebGL2, which this browser did not provide. The bottles below tell the same story.';});
+  $('btStatus').textContent='This figure could not start in this browser.';});
 }

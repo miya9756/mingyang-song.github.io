@@ -1986,13 +1986,18 @@ and its three scripts in `MODULES`.
 
 ## `projects/tempformer/` — the sliding-block machine
 
-**The page opens on *The beat* (`beat.js`, 2026-12-30); the bottle machine described below follows it as
-*The seam*.** The bottles were exact but still, and flicker only exists in time. `beat.js` runs the same
-schedule on a picture and shows it twice: a WebGL2 stage where the film passes through a five-frame window,
-and the resulting clip playing under a wipe. What must not drift:
+Results page for *TempFormer: Temporally Consistent Transformer for Video Denoising*
+(ECCV 2022, [doi:10.1007/978-3-031-19800-7_28](https://link.springer.com/chapter/10.1007/978-3-031-19800-7_28)).
+Source repo is `~/tempformer` (`video_denoiser/`). The page is one figure, *The beat* (`beat.js`,
+2026-12-30), and the paper's citation. **Do not grow the explanations back**: what needs saying goes here.
+
+The network does not run in a browser, so the figure shows **the schedule**, which is what the
+temporal-consistency claim is about: five frames in and three out, windows sliding two at a time, one frame
+made twice. It is shown twice over: a WebGL2 stage where the film passes through the window, and the
+resulting clip playing under a wipe. What must not drift:
 
 - **The denoiser is a stand-in and the page says so.** Per-frame wavelet shrink, then the 5-in/3-out mix with
-  a table fitted in closed form (`fitTable`, the bottles' objective without an ensemble). Shrinking FIRST is
+  a 3x5 table least-squares fitted in closed form (`fitTable`). Shrinking FIRST is
   deliberate: a shrink after the mix is nonlinear in the recurrence and blurs what each step buys.
 - **When the retrained network is ready, replace what `simulate()` returns** (`out[24]`, `last[12]`, per step)
   plus the noisy frames, and nothing below it. That needs, for one static clip and each of the three
@@ -2008,285 +2013,26 @@ and the resulting clip playing under a wipe. What must not drift:
 - The propagated frame rises vertically because the previous window's middle pour and this window's first
   inlet are the same frame. That alignment is the schedule's, so keep one x per frame across both rows.
 - The clean picture is Mingyang's own painting, `assets/tempformer_teaser.jpg`, cropped in `boot()`.
+- **The wiring is `train.py::recurrent_w_overlap` and `denoise.py`'s loop.** Propagation feeds EVERY window,
+  not only the second one, and every window runs the same table; modelling a first window as special is the
+  easy mistake. The loss here is L2 where the paper's is L1, which is what makes the fit a linear solve.
+- **The assumed signal must drift** (`DRIFT`, a random walk). Under a globally predictable signal the two
+  windows agree through shared noise and propagation measurably WIDENS the gap.
+- Without WebGL2 the stage says so and the clip, the steps and the bars still run (`stage` is null).
 - `window.__beat` exposes the numbers and the clock, which is how to photograph a chosen moment.
 
-Results page for *TempFormer: Temporally Consistent Transformer for Video Denoising*
-(ECCV 2022, [doi:10.1007/978-3-031-19800-7_28](https://link.springer.com/chapter/10.1007/978-3-031-19800-7_28)),
-built 2026-08-16. Source repo is `~/tempformer` (`video_denoiser/`), same repo the grain page
-came out of.
+**This page was a bottle-filling machine until 2026-12-30**: seven coloured bottles, five glasses, the shared
+one split down the middle. It was exact and it stood still, and flicker only exists in time. `6551a44` is the
+last commit that has it, with its design notes in this file. `tools/bake_tempformer_teaser.py` and
+`scratchpad/{page_check,seed_scan}.py` are offline replicas of that machine; nothing on the site uses them.
 
-**Nothing is ported and nothing is published.** TempFormer++ is a 6-block spatio-temporal
-transformer with SpyNet flow and a Haar DWT — it does not run in a browser, and the checkpoints
-in `models_zoo/` are unpublishable anyway. So the page does not try. It shows **the schedule**,
-which is what the paper's temporal-consistency claim is actually about and is
-architecture-independent: five frames in and three out, windows sliding two at a time, one output
-slot poured twice, a leading inlet fed by the previous window, a label scalar, and a loss term on
-the disagreement. The renderer is a **weighted average of five numbers**, and the page says so in
-as many words. Do not "upgrade" it toward the real network.
+**There is NO self-citation, deliberately.** The figure is a proof of concept for the published work, so it is
+covered by citing the ECCV paper. Do not add an `@misc` for it.
 
-The metaphor is a bottle-filling machine: one bottle is one frame, its colour is the frame's
-content, the jitter between neighbours is the noise, and a smooth reference ribbon runs underneath
-so the jitter is legible as *error* rather than as a palette.
-
-**The wiring is `video_denoiser/train.py::recurrent_w_overlap` and `denoise.py`'s loop, checked
-against the code rather than remembered.** Two things there are easy to get wrong and both were
-got wrong on the first pass:
-
-- **Propagation feeds EVERY window, not just the second one.** `recurrent_w_overlap` replaces
-  `b1[:,:,0]` as well as `b2[:,:,0]`, and runs **both** windows at `label=[1.]`. Modelling window
-  A as a special all-noisy first block makes propagation look worse than it is and puts two
-  different tables on screen for what is one sliding machine.
-- **There is therefore ONE table in play per mode, not two.** Both windows are at the same label,
-  so the model computes the same function twice. Splitting the figure into two machine cards would
-  say the opposite of the thing being explained.
-
-**Sequences are NINE slots long and SEVEN are drawn** (drawn bottle `d` = array slot `d+2`,
-`OFF=2`). The two hidden slots on the left are what the window *before* window A reads. That is
-the price of the point above: if propagation feeds every window, window A needs a predecessor, and
-inventing one is cheaper than making A a special case. Windows are `array 2..6` → pours `3,4,5`
-and `array 4..8` → pours `5,6,7`; the shared slot is array 5 = **drawn slot 3**.
-
-- **`train.py` substitutes the CLEAN target for A's leading frame; the page runs the real unroll
-  instead, and the difference was measured.** On the scalar reference both give the same seam
-  (0.1222 vs 0.1230) but the clean substitute flatters the accuracy (err 0.2264 vs 0.2325),
-  because handing the machine the exact answer is better than any denoiser can be. So the training
-  device is a *good* stand-in — worth knowing — but the page uses the predecessor's actual pour and
-  therefore never has to caveat that it gave the machine the answer.
-- **The predecessor runs the SAME table, not a separate label-0 one.** The slide is a mid-clip
-  steady state: every window is fed by its predecessor, so window A and window B must be
-  structurally identical. Feeding A from a label-0 machine (the first draft) makes them different
-  for no reason the paper has. Both leading inlets are therefore functions of the table being
-  solved for, and the fixed point takes **~39 passes from cold** — `fitMachine`'s `W0` argument
-  warm-starts it from the previous table, which is the only reason the α slider stays live.
-- **α applies in both modes here, and the paper has no such setting.** `training_step` adds `l_ov`
-  only in the `tce_active` branch; `all_noisy` computes `ov1`/`ov2` and then never uses them. So
-  "α without propagation" is off the paper's map. The page offers it anyway — pulling the two
-  controls apart is the only way to see what each buys — and says so in the prose.
-- **The loss is L2 where the paper's is L1.** That is the one deliberate departure, and it is what
-  makes the minimiser a linear solve rather than an iteration. It is stated on the page.
-
-**The fit is a real least-squares solve, run in the browser on every control change**, not a baked
-table. 320 synthetic paths × 3 OKLab channels = 960 scalar rows; the 18×18 normal equations (15
-weights + 3 row-sum multipliers) are assembled from 5×5 covariances and solved by Gaussian
-elimination with partial pivoting. One table serves both windows, so the overlap term couples
-**row 2** (A's last pour) to **row 0** (B's first). With propagation the objective stops being
-quadratic — B's leading inlet is itself a function of the table — so the exact solve is iterated to
-a fixed point (converges in well under ten passes; the cap of 30 is a backstop).
-
-**THE SIGNAL MUST DRIFT, and this is the subtlest thing on the page.** `makePath` is a random walk
-through OKLCH — each frame is its predecessor plus a small step in hue and lightness. It was a
-four-term Fourier curve first, and that was **wrong in a way that inverted one of the page's
-conclusions**. A globally-parameterised path is pinned down by a handful of numbers, so frames
-10–14 determine frame 11 nearly as well as frames 8–12 do; the two windows then agree largely
-because they share input *noise*, and propagation — which replaces a shared noisy inlet with a
-cleaner one — **removed that spurious agreement and measurably widened the seam**, by ~20 % at
-every noise level and in every variant tried (fixed table vs refitted, mean-reverting vs not,
-noise/step ratio from 0.5 to 32). Under a drift the past carries information the future does not,
-propagation is real information transfer, and it cuts the seam by about a third. Mingyang flagged
-the symptom — "just introducing prop should reduce the seam" — and he was right. If the generator
-is ever changed, **re-run the propagation check before anything else**: a signal model that is
-merely prettier can silently reverse the physics.
-
-Two knock-ons of the drift model, both fine: the fitted kernel is **flatter** (0.24/0.27/0.20/0.16/
-0.14 rather than a sharp peak) because a drift is less predictable than a curve, and **no weight
-goes negative any more**, which is why `--neg` could be dropped with the grid. Rows still peak on
-their own outlet's inlet (1, 2, 3).
-
-**`HUE_DRIFT` = 15°/frame is a per-sequence constant rotation on top of the walk, and it is capped
-there by measurement.** The walk alone drifts only ~37° over nine frames (13·√8), so every bottle
-came out the same blue and the figure read as monochrome — Mingyang flagged it from a screenshot.
-A constant drift sweeps the sequence across the ring instead: at 15°/frame it covers **120°**.
-
-It cannot go much further, because a constant drift is a **global parameter**, and global
-predictability is exactly what inverted the propagation result once already. Measured at
-σ = 0.050, sweep 0 / 64 / 120 / 176 / 240°:
-
-| sweep | 0° | 64° | **120°** | 176° | 240° |
-| --- | --- | --- | --- | --- | --- |
-| propagation's effect on the seam | −33 % | −29 % | **−25 %** | −18 % | −3 % |
-| colour error ΔE | 4.09 | 4.17 | **4.31** | 4.49 | 4.74 |
-
-Past about 180° propagation stops doing anything. **Do not raise it to make the colours prettier.**
-
-**The two chunks can never be opposite each other, and no setting will fix that** — window A and
-window B *share bottles 2, 3 and 4*, the same water, so their contents differ by at most
-2·`HUE_DRIFT`. The identity colours (`--mA`/`--mB`) carry the opposition; the water carries the
-measurement. Asking the water to do both is asking it to lie.
-
-**THE OPENING SEQUENCE IS A CHOSEN SEED, and choosing one is the sanctioned way to get more colour
-out of the figure.** `D2.seed` is **4775864** (it was 5), picked on 2026-08-22 because its path
-sweeps **134°** against the 120° the drift alone gives, so the seven bottles cross the ring —
-lilac, blue, periwinkle, pink, orange, red, taupe — instead of sitting in one family. Two things
-make this safe where raising `HUE_DRIFT` is not. The ensemble the table is fitted on has its own
-fixed `ENS_SEED`, so **nothing about the machine moves with the display seed**; and the seed is not
-cherry-picked for a flattering readout, its seam sitting at the **61st percentile** over 1500
-sequences at the shipped σ. That is the rule for any future change here: pick the seed for hue, and
-check where its seam lands before shipping it. `scratchpad/page_check.py --scan` does both.
-
-The reroll chain is untouched by this — 4775864 is the value one press of *New sequence* already
-produced from the old default, so the page simply opens one step further along an LCG it walked
-anyway. Note that chain multiplies as **doubles**: past 2^53 the product is rounded before
-`>>>8` sees it, so an exact-integer replica of it silently diverges from the page after a few
-steps. `chain()` in `scratchpad/seed_scan.py` does it in float for that reason.
-
-**THE HUE DRIFT RATE CANNOT BE USED TO MAKE THE SEAM MORE VISIBLE — it measures backwards.** The
-obvious idea is to sweep the sequence through more hue so the two windows average over visibly
-different colour regions and disagree more. It does the opposite: a faster-drifting signal makes
-neighbours less informative, the fitted kernel narrows onto the frame itself, and since *both*
-windows hold that frame they agree more. Measured at σ = 0.050, α = 0, over `HUE_STEP`
-(the random-walk step, not `HUE_DRIFT`)
-13 → 20 → 28 → 36 → 45 → 60 °/frame: the seam falls **2.98 → 2.69 → 2.30 → 1.95 → 1.66 → 1.40**
-while the denoising gain collapses **49 % → 44 % → 39 % → 34 % → 29 % → 23 %**. Both numbers get
-worse for the page. `HUE_STEP = 13` is near the sweet spot; do not raise it to "make the colours
-more different".
-
-**Fitting one table across all three OKLab channels is deliberate** — it is what makes it a
-temporal kernel rather than a colour transform, and it is what the real model does, since the
-mixing is over frames and not over channels.
-
-**There is no `node` on this box, so the covariance-form assembly was validated in Python before
-being transcribed.** `scratchpad/ref_fit.py` runs the exact scalar-loop, plain-list algorithm the
-JS uses and compares it against a verified numpy reference on an identical ensemble: agreement to
-**1.3e-14**. Re-do that rather than trusting a JS edit, and syntax-check the page with esprima the
-way the museum page documents (`esprima.parseScript`, not `parseModule` — it is a classic script).
-That file is **gone**, like the first `page_check.py`: neither was ever committed, and `scratchpad/`
-is not in `.gitignore`, so the two now living there are worth keeping. `seed_scan.py` holds the
-generator replica (RNG, walk, noise, OKLab) and `page_check.py` imports it and adds the ensemble,
-the fit and the run.
-
-**Measured behaviour at the shipped default** (σ = 0.080, now the slider's top end). Re-measure
-with `scratchpad/page_check.py` if the generator or the ensemble changes. These are means over the
-320 fitting paths, three OKLab channels combined as ΔE:
-
-| | α = 0 | α = 0.2 | α = 1 | α = 3 |
-| --- | --- | --- | --- | --- |
-| seam ΔE, no propagation | 5.00 | 3.30 | 1.40 | 0.57 |
-| colour error ΔE, no propagation | 6.29 | 6.38 | 6.65 | 6.82 |
-| seam ΔE, **with** propagation | 3.44 | 2.17 | 0.88 | 0.35 |
-| colour error ΔE, with propagation | 5.88 | 5.93 | 6.09 | 6.19 |
-
-The noisy inputs sit **12.99 ΔE** from the truth, so the machine roughly halves the error. The
-outputs have to look visibly smoother than the inputs or the page has no first act. Row sums come
-back exactly 1 (≤2e-16). **The middle row does not move with α at all**, because it is not part of
-the seam. Nothing on the page states this any more; it is documented here only.
-
-`scratchpad/page_check.py` was rebuilt on 2026-08-22 (the earlier copy was never committed) and is
-**validated end to end against the browser**: at the shipped default it reproduces the seam and
-colour-error readouts the page renders, 5.67 and 6.41, to the last digit. That check covers the
-whole chain at once, since the RNG, the walk, the noise, the fit, the run and the OKLab conversion
-all have to be right to land on the same two numbers. Two small differences from the numbers this
-file carried before it: the no-propagation seams come out 5-7 % lower than the previous table said
-(2.78 rather than 2.98 at σ = 0.050), and below about σ = 0.02 propagation is a **dead heat**
-rather than a win (0.05 against 0.06 at σ = 0.005). Both are in regimes nothing on the page turns
-on, and the shipped default is not one of them, but do not quote a benefit at tiny σ.
-
-**The default noise was raised from 0.035 to 0.050 on 2026-08-17 and from 0.050 to 0.080 on
-2026-08-22, both times for legibility.** At 0.035 the shown seam was 1.54 ΔE, a couple of JNDs.
-0.050 put it at about 2.4 on the shipped sequence, and 0.080 puts it at **5.67**, which is the
-difference between suspecting the two halves of the shared glass differ and seeing that they do.
-It now opens at the slider's maximum, deliberately: the reader explores by turning the noise
-*down*, and the page's first act needs the flicker to be unmistakable before either fix means
-anything. Do not lower it back without checking the seam is still legible on a real screen.
-
-**A default only holds if the page reads its controls at boot, which it now does.** `D2` used to
-carry the opening state and nothing ever reconciled it with the markup, so a **reload** split the
-two: a browser restores a range input's and a checkbox's value without firing an event, and the
-figure went on rendering the default under a slider showing something else until it was nudged.
-`syncControls()` runs before the first `build2()` and takes σ, α and the propagate flag from the
-controls. It is the same rule the SpDef transport states for `g.rate`: derive the cached state from
-the control, never assume it. Any new control here needs a line in it.
-
-With propagation on, the table's first row goes to **`+0.59 +0.10 +0.07 +0.13 +0.11`**, i.e. 59 %
-of the weight on the propagated inlet. That is the single most legible thing in the figure: the
-machine visibly trusts the frame it was handed.
-
-**Propagation helps at every noise level, on both numbers — there is no crossover.** Measured
-across the slider (α = 0 throughout):
-
-| σ | 0.005 | 0.015 | 0.030 | 0.050 | 0.065 | 0.080 |
-| --- | --- | --- | --- | --- | --- | --- |
-| seam, propagation off | 0.01 | 0.42 | 1.52 | 2.98 | 4.01 | 5.02 |
-| seam, propagation on | 0.01 | 0.30 | 1.03 | 2.02 | 2.75 | 3.48 |
-
-An earlier build reported a sign flip at σ ≈ 0.027 and shipped copy describing it. **That was an
-artefact of the old Fourier signal model, not a property of the schedule** — see the drift note
-above. Do not reinstate a crossover claim without re-deriving it.
-
-**What α does to the table is exact, and is now stated in prose rather than shown.** Push α up and
-the two *edge* rows collapse onto the three bottles both windows can see: at α = 3 and the shipped
-σ they are mirror images, `+0.32 +0.34 +0.31 +0.02 +0.01` against `+0.01 +0.02 +0.31 +0.33 +0.32`,
-the same weights on the same three frames, which is precisely when the two pours of slot 3 must
-agree. The middle row never moves. With propagation on, the first row puts **+0.71** on the
-propagated inlet.
-
-**THE PLAYBACK LOOP IS GONE TOO** (removed 2026-08-17, same pass as the table: "the seam itself
-has told the story"). The frame swatch, the ▶ Play button, `showFrame()`, `togglePlay()` and the
-`FRAME_OF` labels are all out, along with the two control-hint paragraphs under it. What that
-costs is worth knowing before anyone reinstates it: **temporal inconsistency only exists in time**,
-and a static strip understates flicker. The seam glass and the meter carry the disagreement as a
-quantity; the loop was the only thing that showed it as an artefact. It was judged redundant, not
-wrong.
-
-**THE MIXING TABLE IS NO LONGER DISPLAYED** (removed 2026-08-17: "the table would be a bit hard to
-understand"). The 3x5 grid of weights, its two rows of inlet labels, the label-0/1 dial and the
-`drawTable()` renderer are all gone, along with the `--neg` token that only ever coloured a
-negative cell. **The fit itself is untouched** — `fitMachine()` still solves for the table on every
-control change, because the pours come from it; only the display went. Every weight quoted in this
-file is therefore still true of the shipped page, just not visible on it, and
-`tools/bake_tempformer_teaser.py` still prints the table when it runs.
-
-**Deleting a block of markup here has twice cut more than intended, and `verify.py` cannot see
-it.** Removing the playback row took `build2()`'s closing brace with it (the JS parsed as an
-unterminated function, which `verify.py` passes clean because it only checks ids, tags and CSS
-braces) and an over-broad end anchor also swallowed the *Citing this page* block from the Citation
-section. **Run the esprima check after every edit to this page** — it is the only thing between a
-bad cut and a page stuck on a blank panel. Do not put the grid back
-without a reason: it was the one element that asked the reader to interpret fifteen numbers before
-the figure paid off.
-
-**The page is the seam figure and the paper's citation, and nothing else** (trimmed 2026-08-17 at
-Mingyang's request).
-
-**There is NO self-citation, deliberately.** A *Citing this page* block with its own `@misc` entry
-was there and was removed on Mingyang's instruction: the machine is a proof of concept for the
-published work, not a separate artefact, so it is covered by citing the ECCV paper. Do not re-add
-an `@misc` for it. The Citation section is the paper link, the reference-format string and the
-`@inproceedings` entry, and that is the whole of it. (The other three project pages do carry a
-self-citation, because each of them ships something the paper does not: measured parameters, a
-compression bundle, a viewer.) A *The machine* section introducing the 5-in/3-out shape, a *What this is, and
-what it is not* section, a *Credits* section and a closing three-paragraph essay were all removed;
-the opening lede was rewritten to carry the minimum setup those had supplied, since without it
-nobody knows what the table or the ribbon are. Only the two ledes, the in-panel control hints and
-the citation survive. **Do not grow the explanations back** — if something needs saying, it goes in
-this file.
-
-**Three things make the seam legible, and none of them fakes the measurement.** The water always
-shows the true pours; the disagreement is small in absolute terms (2.98 ΔE at the default) and the
-figure has to work anyway.
-- **The two chunks are colour-coded on a rule UNDER each glass**, `--mA` for window A and `--mB`
-  for window B, with the shared glass carrying both. The identity cannot go in the water — the
-  water is the measurement — so it goes on the furniture.
-- **The shared glass is taller than its neighbours** (92 px against 72). The rig is
-  `align-items:end`, so it grows upward and every caption still sits on one line.
-- **The seam meter** (`#s2Meter`, a `scaleX` on a `--mA → --mB` ramp) is the gap against the same
-  scene with *both* controls off, so it empties as either one is applied. Readings at the default
-  noise: **100 % → 69 % (α .2) → 13 % (α 3)** with no propagation, and **68 % → 42 % → 7 %** with
-  it. `D2.ref` caches that full-scale fit per ensemble; it needs no fixed point, so it is one solve.
-
-**Palette: the first green one in the family** — pale bench-top green `#ebf0ea`, deep pine accent
-`#1c6b4b`, and it is hue-poor for the same reason Grain's is. Every saturated colour here is
-*data*, so an accent with a hue of its own competes with the thing being compared.
-
-**The two window identities are exact opposites on the ring, and low chroma** — `--mA` #3b6987 at
-h 239° and `--mB` #815939 at h 59°, **180.0° apart**, both L .50 / C .070. Equal lightness and
-equal chroma is what stops one window reading as the important one. Three things about it:
-- **Muting them raised the contrast**, because the pair they replaced was lighter: 5.90 / 6.14 on
-  `--surface` and 4.77 / 4.96 on `--panel-2`, against 5.40 / 4.37 before. All ≥ 4.5:1.
-- **The chroma drop is 30 % / 46 %** from the previous #2f6f9e / #9a4f8f. Every saturated colour on
-  this page is data; an identity that shouts competes with the water it labels.
-- **It is an accessibility fix too.** The old blue/plum sat 47° apart on the *same* side of the
-  wheel, which is the one pairing red-green colour blindness cannot separate. Blue against
-  terracotta is the standard safe opposition. Do not reintroduce a same-side pair.
+**Palette: the first green one in the family**, pale bench-top green `#ebf0ea` with a deep pine accent
+`#1c6b4b`, hue-poor for the same reason Grain's is. The stage is dark because the figure is made of light: a
+glow has nothing to glow against on white. Window A is blue and window B terracotta, opposite on the ring, the
+pairing red-green colour blindness can still separate.
 
 **THE TEASER IS MINGYANG'S OWN PAINTING, and it is the reason the landing card is a `.card.split`
 rather than a `.card.feat`.** The generated stand-in was deleted on 2026-08-17 and the placeholder
@@ -2316,22 +2062,8 @@ ffmpeg -y -i <master>.png -vf "scale=690:920:flags=lanczos" -q:v 2 assets/tempfo
 ```
 
 **Do not re-run `tools/bake_tempformer_teaser.py` over `assets/tempformer_teaser.jpg`.** That
-script writes the generated seam figure and would overwrite the drawing; it also writes a `.png`,
+script writes the old bottle figure and would overwrite the drawing; it also writes a `.png`,
 so the two no longer even collide by name.
-
-**Keep `tools/bake_tempformer_teaser.py` regardless.** It documents the page's OKLab and
-least-squares arithmetic in a form that runs offline, it prints the mixing table (now the only way
-to inspect it, since the page no longer draws one), and it can re-cut a figure for the page body.
-It writes a 1320x274 transparent PNG using the same colour model, the same drift generator and the
-same fit as the page, so anything it produces is a real frame of the demo rather than an
-illustration of one. Two details in it are load-bearing: the `glass()` helper pastes the right half
-from its own layer rather than drawing a second rounded rect, because overlapping two radii leaves
-a notch exactly at the midline where the figure wants a clean cut; and its `path()` must stay in
-step with the page's `makePath()`, drift included.
-
-**The shared glass has no divider line, deliberately.** Two windows pouring the same colour must
-look like one glass of water; a rule down the middle would draw a seam that is not there and would
-hide the moment α closes it. The caption under it does the naming.
 
 ## Git LFS (read before touching scenes)
 
