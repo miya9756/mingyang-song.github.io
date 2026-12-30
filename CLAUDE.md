@@ -2016,6 +2016,14 @@ resulting clip playing under a wipe. What must not drift:
 - **The wiring is `train.py::recurrent_w_overlap` and `denoise.py`'s loop.** Propagation feeds EVERY window,
   not only the second one, and every window runs the same table; modelling a first window as special is the
   easy mistake. The loss here is L2 where the paper's is L1, which is what makes the fit a linear solve.
+- **Checked against the paper on 2026-12-30**: TCE is *Temporal Coherency Enhancement* (sec. 3.2), i.e. the
+  recurrent architecture plus the Overlap Loss. Its Table 2 measures consistency on identical frames with
+  fresh noise, which is this figure's setup. **One thing differs**: there, change INSIDE a block falls with TCE
+  too (Fig. 8a,b), where this stand-in's rises. The third step's text says so; keep that until real outputs
+  replace the stand-in.
+- **The PDF lives on `studios.disneyresearch.com`**; the `assets.` host it was linked from is gone. The volume
+  is LNCS **13679** (Part XIX). SpringerLink was taken offline by an incident in late December 2026, so a dead
+  Springer link then was not a wrong one: the DOI still resolves to it.
 - **The assumed signal must drift** (`DRIFT`, a random walk). Under a globally predictable signal the two
   windows agree through shared noise and propagation measurably WIDENS the gap.
 - Without WebGL2 the stage says so and the clip, the steps and the bars still run (`stage` is null).

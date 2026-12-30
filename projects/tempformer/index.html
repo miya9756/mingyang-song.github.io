@@ -167,7 +167,7 @@
 
   <section>
     <h2>The beat</h2>
-    <p class="lede">This shot is held perfectly still, so <em>anything you see move is flicker</em>. A denoiser that works in blocks reads five noisy frames, returns the middle three and slides along by two. One frame is therefore made twice, by two windows that read different noise, and at every hand-over the picture jumps. The paper answers with a <em>recurrent sliding block</em>, which propagates a clean frame into the next window, and a new loss term, the <em>Overlap Loss</em>. The three buttons add them one at a time.</p>
+    <p class="lede">This shot is held perfectly still, so <em>anything you see move is flicker</em>. A denoiser that works in blocks reads five noisy frames, returns the middle three and slides along by two. One frame is therefore made twice, by two windows that read different noise, and at every hand-over the picture jumps. The paper answers with a <em>recurrent sliding block</em>, which propagates a clean frame into the next window, and a new loss term, the <em>Overlap Loss</em>. Together it calls them <em>Temporal Coherency Enhancement</em> (TCE). The three buttons add them one at a time.</p>
     <div class="panel beat" id="btPanel">
       <div class="btsteps" id="btSteps" role="group" aria-label="What the machine uses">
         <button type="button" aria-pressed="true" disabled>Blocks alone</button>
@@ -208,7 +208,7 @@
 
   <section>
     <h2>Citation</h2>
-    <p class="paper">📄 <a href="https://link.springer.com/chapter/10.1007/978-3-031-19800-7_28" target="_blank" rel="noopener">TempFormer: Temporally Consistent Transformer for Video Denoising</a><br>ECCV 2022 · <a href="https://assets.studios.disneyresearch.com/app/uploads/2022/09/TempFormer-Temporally-Consistent-Transformer-for-Video-Denoising.pdf" target="_blank" rel="noopener">PDF</a> · <a href="https://studios.disneyresearch.com/2022/10/11/tempformer-temporally-consistent-transformer-for-video-denoising/" target="_blank" rel="noopener">Project page</a></p>
+    <p class="paper">📄 <a href="https://link.springer.com/chapter/10.1007/978-3-031-19800-7_28" target="_blank" rel="noopener">TempFormer: Temporally Consistent Transformer for Video Denoising</a><br>ECCV 2022 · <a href="https://studios.disneyresearch.com/app/uploads/2022/09/TempFormer-Temporally-Consistent-Transformer-for-Video-Denoising.pdf" target="_blank" rel="noopener">PDF</a> · <a href="https://studios.disneyresearch.com/2022/10/11/tempformer-temporally-consistent-transformer-for-video-denoising/" target="_blank" rel="noopener">Project page</a></p>
     <div class="citebox">
       <div class="citehd"><span>Reference format</span><button class="copybtn" data-target="citeAcm">Copy</button></div>
       <pre id="citeAcm">Mingyang Song, Yang Zhang, and Tunç O. Aydın. 2022. TempFormer: Temporally Consistent Transformer for Video Denoising. In Computer Vision – ECCV 2022. Lecture Notes in Computer Science, vol 13679. Springer, Cham, 481–496. https://doi.org/10.1007/978-3-031-19800-7_28</pre>

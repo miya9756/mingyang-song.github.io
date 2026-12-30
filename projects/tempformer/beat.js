@@ -29,7 +29,7 @@ const STEPS=[
   {alpha:0,prop:true,name:'+ Propagation',
    say:'Each window now starts from the clean frame the last one made, so it inherits that window’s opinion. The jump shrinks, but the hand-over still stands out.'},
   {alpha:ALPHA,prop:true,name:'+ Overlap Loss',
-   say:'The two versions of the shared frame are also trained to agree. What change is left is spread evenly over the frames, so there is no beat for the eye to catch.'}];
+   say:'The two versions of the shared frame are also trained to agree. In this stand-in that spreads the remaining change evenly, so there is no beat for the eye to catch; the paper’s network also gets steadier inside each block.'}];
 const $=(id)=>document.getElementById(id);
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mod=(a,n)=>((a%n)+n)%n;
 const ease=(v)=>{v=clamp(v);return v*v*(3-2*v);}, seg=(p,a,b)=>ease((p-a)/(b-a));
