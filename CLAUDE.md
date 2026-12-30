@@ -2009,7 +2009,16 @@ resulting clip playing under a wipe. What must not drift:
   remainder, it does not remove it, and the copy says that. `ALPHA` = .2 is where the two come out equal;
   past it the beat returns on the other phase. The Overlap Loss WITHOUT propagation mostly moves the change
   (about 6.4 / 2.3 there), which is why the page offers steps rather than two independent switches.
-- **`COL.hot` means disagreement and nothing else**: the difference sheet, the glow at a cut, the bars.
+- **`COL.hot` means disagreement and nothing else**: the difference sheet, the glow at a cut, the bars, and the
+  flash when two versions are forced into one, whose brightness is their gap.
+- **Only light may pass 1.** The scene is drawn into a float target and whatever exceeds 1 blooms: rims, the
+  reading plane, sparks, cuts. Pictures stay in 0..1, or the glow stops meaning anything. Without float targets
+  `MAXLIT` holds every colour at 1 and the bloom is skipped; clipping instead turned the orange window yellow.
+- **Everything on the stage is a function of `tau`**, sparks and clearing grains included, so it can be dragged
+  backwards. Only the camera's lean and the bars' travel keep state, and both settle: a paused page stops drawing.
+- The camera stays orthographic so the bars can be compared; depth comes from its lean (at most about 3.5
+  degrees, past which two labels collide), which is off under reduced motion.
+- All twelve shaders pass `glslang` 16.5.0. Dump them by wrapping `shaderSource`.
 - The propagated frame rises vertically because the previous window's middle pour and this window's first
   inlet are the same frame. That alignment is the schedule's, so keep one x per frame across both rows.
 - The clean picture is Mingyang's own painting, `assets/tempformer_teaser.jpg`, cropped in `boot()`.
@@ -2031,8 +2040,8 @@ resulting clip playing under a wipe. What must not drift:
 
 **This page was a bottle-filling machine until 2026-12-30**: seven coloured bottles, five glasses, the shared
 one split down the middle. It was exact and it stood still, and flicker only exists in time. `6551a44` is the
-last commit that has it, with its design notes in this file. `tools/bake_tempformer_teaser.py` and
-`scratchpad/{page_check,seed_scan}.py` are offline replicas of that machine; nothing on the site uses them.
+last commit that has it, with its design notes in this file. Its offline replicas were deleted on 2026-12-30.
+`scratchpad/ens_table.py` imported two of them, so it no longer runs.
 
 **There is NO self-citation, deliberately.** The figure is a proof of concept for the published work, so it is
 covered by citing the ECCV paper. Do not add an `@misc` for it.
@@ -2068,10 +2077,6 @@ quantises badly and encodes cheaply (103 KB, in family with
 ```bash
 ffmpeg -y -i <master>.png -vf "scale=690:920:flags=lanczos" -q:v 2 assets/tempformer_teaser.jpg
 ```
-
-**Do not re-run `tools/bake_tempformer_teaser.py` over `assets/tempformer_teaser.jpg`.** That
-script writes the old bottle figure and would overwrite the drawing; it also writes a `.png`,
-so the two no longer even collide by name.
 
 ## Git LFS (read before touching scenes)
 

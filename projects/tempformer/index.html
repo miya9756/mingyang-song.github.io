@@ -102,9 +102,11 @@
   .btl b{font-weight:600}
   .btl span{display:block}
   #btLBox span{margin:-14px 0 0 -142px;width:132px;text-align:right} #btLBox b,#btLBox i{display:block} #btLBox i{font-style:normal;color:#dbe7de}
-  #btLDone span{margin-top:-30px}
+  #btLDone span{margin-top:-48px;width:112px;white-space:normal}
   #btLFeed span{margin:-10px 0 0 -148px;width:140px;white-space:normal;text-align:right}
   #btLTwin span,#btLDiff span{margin:-14px 0 0 14px}
+  #btLTwin span{margin-top:6px}
+  @media(max-width:940px){#btLDone{display:none}}
   .lA{color:#85bde6} .lB{color:#eba86b} #btLDiff b{color:#ff8397}
   .btlow{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;padding:18px}
   .btframe{position:relative;border-radius:8px;overflow:hidden;background:#0e1612;aspect-ratio:4/3}
@@ -126,7 +128,7 @@
   @media(max-width:700px){
     .btlow{grid-template-columns:minmax(0,1fr);padding:14px}
     .btsteps button{font-size:.8rem;padding:12px 4px} .btstage{height:430px} .btl{font-size:12px} #btLDone,#btLBox i{display:none}
-    #btLTwin span,#btLDiff span{width:72px;white-space:normal}
+    #btLTwin span,#btLDiff span{width:72px;white-space:normal} #btLFeed span{width:92px;margin:-24px 0 0 -100px}
     #btSay{min-height:0}
   }
 
