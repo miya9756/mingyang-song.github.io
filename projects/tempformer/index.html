@@ -11,81 +11,33 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <meta name="theme-color" content="#ebf0ea"><!-- must track --bg; Safari tints its chrome from this -->
 
-<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Inter:wght@400;500;600&display=swap">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap"></noscript>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="../project.css">
 <style>
-  /* Fourth palette in the family, and the first green one. SMV is warm paper, SpDef its cool
-     counterpart, Grain neutral graphite with a darkroom amber; this one is a pale bench-top green
-     with a deep pine accent. It is hue-poor for the same reason Grain's is: every saturated colour
-     on this page is *data*: the picture being denoised, and one hot pink that means disagreement. An
-     accent with opinions of its own would compete with what the reader is asked to compare. Same
-     bones as the other three (Fraunces display serif, the back pill, card chrome, spacing rhythm,
-     section order), so only the temperature changes between project pages. */
+  /* Layout, type and card chrome are ../project.css. The palette is this page's own: pale bench-top
+     green with a deep pine accent, hue-poor because every saturated colour here is DATA: the picture
+     being denoised, and one hot pink that means disagreement. */
   :root{
-    /* Fixed light palette, so pin color-scheme rather than leaving it `normal` — otherwise the UA
+    /* Fixed light palette, so pin color-scheme rather than leaving it `normal`: otherwise the UA
        canvas, scrollbars, form controls and Safari's overscroll area stay white while the page is
        tinted. Keep the theme-color meta above in sync with --bg. */
     color-scheme:light;
-    --bg:#ebf0ea; --surface:#ffffff; --panel-2:#e2e9e1; --ink:#151a16; --muted:#5a635c;
-    --line:#d5ded4; --accent:#1c6b4b; --accent-fg:#fff; --shadow:rgba(20,35,25,.13);
-    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+    --bg:#ebf0ea; --surface:#ffffff; --panel-2:#e2e9e1; --ink:#151a16; --muted:#525b54;
+    --line:rgba(21,26,22,.16); --accent:#1c6b4b; --accent-fg:#fff;
+    --h1:11vw;
   }
-  *{box-sizing:border-box}
-  /* background on html too — only html's paints the overscroll area Safari rubber-bands into */
-  html{-webkit-text-size-adjust:100%;background:var(--bg)}
-  body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
-       font:16px/1.65 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-       -webkit-font-smoothing:antialiased}
-  .inner{max-width:1180px;margin:0 auto;padding:0 clamp(20px,4vw,48px)}
-  a{color:var(--accent);text-decoration:none}
-  a:hover{text-decoration:underline}
-
-  header{background:linear-gradient(180deg,#f4f8f3,#e7eee6);border-bottom:1px solid var(--line);padding:32px 0 26px}
-  /* back to the personal site. '../../' not an absolute path, so it resolves correctly whether
-     the site is served from a user-site root or a project-site subpath. */
-  .back{display:inline-flex;align-items:center;gap:7px;margin:0 0 14px;font-size:13px;color:var(--muted);
-        text-decoration:none;padding:5px 11px 5px 9px;border:1px solid var(--line);border-radius:999px;
-        background:rgba(255,255,255,.6);transition:color .16s,border-color .16s,background-color .16s}
-  .back:hover{color:var(--accent);border-color:var(--accent);background:#fff;text-decoration:none}
-  .back .barrow{display:inline-block;transition:transform .16s}
-  .back:hover .barrow{transform:translateX(-3px)}
-
-  h1{margin:0;font-family:'Fraunces','Palatino Linotype',Georgia,'Times New Roman',serif;
-     font-weight:600;font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.018em;color:var(--ink)}
-  .subtitle{margin:10px 0 0;font-family:'Fraunces',Georgia,serif;font-weight:400;font-style:italic;
-            font-size:clamp(15px,2vw,21px);color:var(--ink);opacity:.9;line-height:1.25}
-  .byline{margin:16px 0 0;font-size:13.5px;line-height:1.8;color:var(--muted)}
-  .byline .authors{color:var(--ink);font-weight:500}
-  .byline .affil{display:block;font-size:12px}
-  .byline sup{color:var(--accent);font-size:.7em;padding:0 1px}
-  .byline .authors a{color:inherit;text-decoration:none;border-bottom:1px solid var(--line);
-                     transition:color .16s,border-color .16s}
-  .byline .authors a:hover{color:var(--accent);border-color:var(--accent)}
-
-  main{padding:30px 0 20px}
-  section{margin:0 0 40px}
-  h2{font-family:'Fraunces',Georgia,serif;font-size:23px;font-weight:600;margin:0 0 14px;color:var(--ink)}
-  .lede{margin:0 0 16px;font-size:14.5px;color:var(--muted);max-width:78ch}
-  .lede em{font-style:normal;font-weight:600;color:var(--ink)}
-  .hint{margin:9px 0 0;font-size:12.5px;color:var(--muted);max-width:82ch}
-  .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
-  /* ── controls ─────────────────────────────────────────────────────────── */
-  output{font-family:var(--mono);font-size:.74rem;font-variant-numeric:tabular-nums;color:var(--ink);
-         text-transform:none;letter-spacing:0;font-weight:400}
-  button{font:inherit;border-radius:7px;cursor:pointer;border:1px solid var(--line);
-         transition:color .14s,border-color .14s,background-color .14s}
-  .ghost{background:var(--panel-2);color:var(--ink);padding:7px 11px;font-size:.88rem}
-  .ghost:hover{color:var(--accent);border-color:var(--accent)}
-  .chk{display:inline-flex;align-items:center;gap:7px;font-size:.88rem;cursor:pointer;user-select:none;
-       padding-bottom:6px}
-  .chk input{accent-color:var(--accent);width:15px;height:15px}
+  .chk{display:inline-flex;align-items:center;gap:8px;font-size:.88rem;cursor:pointer;user-select:none}
+  .chk input{accent-color:var(--accent);width:15px;height:15px;margin:0}
 
   /* ── the beat ─────────────────────────────────────────────────────────────
      beat.js draws the machine; the stage is dark because the figure is made of light: a glow is a
      disagreement, and it has nothing to glow against on white. --hot is used for disagreement only. */
-  .panel.beat{padding:0;overflow:hidden}
+  .beat{overflow:hidden}
   .btsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
-  .btsteps button{border:0;border-radius:0;background:var(--panel-2);color:var(--muted);padding:13px 8px;font-size:.92rem;font-weight:600}
+  .btsteps button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:18px 24px;text-align:left;
+       font-family:inherit;font-size:.72rem;font-weight:600;line-height:1.3;letter-spacing:.09em;text-transform:uppercase;cursor:pointer;
+       transition:color .16s,background-color .16s}
   .btsteps button+button{border-left:1px solid var(--line)}
   .btsteps button:hover{color:var(--accent)}
   .btsteps button[aria-pressed=true]{background:var(--accent);color:var(--accent-fg)}
@@ -108,54 +60,41 @@
   #btLTwin span{margin-top:6px}
   @media(max-width:940px){#btLDone{display:none}}
   .lA{color:#85bde6} .lB{color:#eba86b} #btLDiff b{color:#ff8397}
-  .btlow{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;padding:18px}
-  .btframe{position:relative;border-radius:8px;overflow:hidden;background:#0e1612;aspect-ratio:4/3}
+  /* equal halves across the page gutter, so the text starts on the grid's seventh column */
+  .btlow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gut);padding:var(--gut)}
+  .btframe{position:relative;overflow:hidden;background:#0e1612;aspect-ratio:4/3}
   #btPic{display:block;width:100%;height:100%}
   .btframe::after{content:"";position:absolute;top:0;bottom:0;left:calc(var(--w,.5)*100%);width:2px;margin-left:-1px;background:#fff;
                   box-shadow:0 0 0 1px rgba(0,0,0,.35);pointer-events:none}
-  .bttag{position:absolute;bottom:8px;padding:2px 8px;border-radius:5px;background:rgba(10,16,13,.78);color:#fff;font-size:12.5px;pointer-events:none}
+  .bttag{position:absolute;bottom:8px;padding:3px 9px;background:rgba(10,16,13,.78);color:#fff;font-size:12.5px;pointer-events:none}
   #btLeft{left:8px} #btRight{right:8px}
   #btWipe{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
   .btframe:has(#btWipe:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
   .btside{display:flex;flex-direction:column;gap:14px}
-  .btside p{margin:0;font-size:14.5px}
+  .btside p{margin:0}
+  #btSay{font-size:.94rem}
   #btSay{min-height:6.6em}
   .btbars{display:grid;grid-template-columns:auto minmax(0,1fr) 2.6em;gap:8px 12px;align-items:center;font-size:13.5px}
-  .btbars i{height:12px;border-radius:3px;background:#c92f52;transform-origin:left;transform:scaleX(var(--p,0));transition:transform .35s}
+  .btbars i{height:12px;background:#c92f52;transform-origin:left;transform:scaleX(var(--p,0));transition:transform .35s}
   .btbars output{font-size:.9rem;text-align:right}
   .btctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:auto}
-  .btctl .chk{padding-bottom:0}
   @media(max-width:700px){
     .btlow{grid-template-columns:minmax(0,1fr);padding:14px}
-    .btsteps button{font-size:.8rem;padding:12px 4px} .btstage{height:430px} .btl{font-size:12px} #btLDone,#btLBox i{display:none}
+    .btsteps button{font-size:.66rem;letter-spacing:.05em;padding:14px 10px} .btstage{height:430px} .btl{font-size:12px} #btLDone,#btLBox i{display:none}
     #btLTwin span,#btLDiff span{width:72px;white-space:normal} #btLFeed span{width:92px;margin:-24px 0 0 -100px}
     #btSay{min-height:0}
   }
 
-  .citebox{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:0 0 16px;overflow:hidden}
-  .citehd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;
-          border-bottom:1px solid var(--line);font-size:11.5px;font-weight:600;letter-spacing:.06em;
-          text-transform:uppercase;color:var(--muted)}
-  .copybtn{font:inherit;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
-           padding:4px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);
-           color:var(--muted);cursor:pointer;transition:color .16s,border-color .16s}
-  .copybtn:hover{color:var(--accent);border-color:var(--accent)}
-  pre{margin:0;padding:14px;overflow-x:auto;font:12.5px/1.7 var(--mono);color:var(--ink);
-      white-space:pre-wrap;word-break:break-word}
-  .paper{font-size:14px;color:var(--muted);margin:0 0 18px;line-height:1.7}
-  footer{border-top:1px solid var(--line);margin-top:20px;padding:26px 0 48px;color:var(--muted);font-size:13px}
-
-  :where(button,select,input,summary,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   @media(prefers-reduced-motion:reduce){
-    .back,.back .barrow,button,#btFilm,.btbars i{transition:none}
-    .back:hover .barrow{transform:none}
+    .btsteps button,#btFilm,.btbars i{transition:none}
   }
 </style>
 </head>
 <body>
 <header>
-  <div class="inner">
+  <div class="wrap grid">
     <a class="back" href="../../"><span class="barrow" aria-hidden="true">←</span> Mingyang Song</a>
+    <span class="num" aria-hidden="true">04</span>
     <h1>TempFormer</h1>
     <p class="subtitle">A video denoiser sees a few frames at a time. Here is why that makes it flicker, and what fixes it.</p>
     <div class="byline">
@@ -165,12 +104,12 @@
   </div>
 </header>
 
-<main class="inner">
+<main class="wrap">
 
   <section>
     <h2>The beat</h2>
     <p class="lede">This shot is held perfectly still, so <em>anything you see move is flicker</em>. A denoiser that works in blocks reads five noisy frames, returns the middle three and slides along by two. One frame is therefore made twice, by two windows that read different noise, and at every hand-over the picture jumps. The paper answers with a <em>recurrent sliding block</em>, which propagates a clean frame into the next window, and a new loss term, the <em>Overlap Loss</em>. Together it calls them <em>Temporal Coherency Enhancement</em> (TCE). The three buttons add them one at a time.</p>
-    <div class="panel beat" id="btPanel">
+    <div class="card wide beat" id="btPanel">
       <div class="btsteps" id="btSteps" role="group" aria-label="What the machine uses">
         <button type="button" aria-pressed="true" disabled>Blocks alone</button>
         <button type="button" aria-pressed="false" disabled>+ Propagation</button>
@@ -200,7 +139,7 @@
           </div>
           <p class="hint">Average difference from the frame before, in 8-bit levels. All of it is computed on this page by a small stand-in for the network: the same schedule, with fitted averages where the transformer would be.</p>
           <div class="btctl">
-            <button class="ghost" id="btPlay" type="button" disabled>Pause</button>
+            <button class="btn" id="btPlay" type="button" disabled>Pause</button>
             <label class="chk" for="btLoud"><input type="checkbox" id="btLoud" disabled> Exaggerate the flicker 4×</label>
           </div>
         </div>
@@ -210,13 +149,13 @@
 
   <section>
     <h2>Citation</h2>
-    <p class="paper">📄 <a href="https://link.springer.com/chapter/10.1007/978-3-031-19800-7_28" target="_blank" rel="noopener">TempFormer: Temporally Consistent Transformer for Video Denoising</a><br>ECCV 2022 · <a href="https://studios.disneyresearch.com/app/uploads/2022/09/TempFormer-Temporally-Consistent-Transformer-for-Video-Denoising.pdf" target="_blank" rel="noopener">PDF</a> · <a href="https://studios.disneyresearch.com/2022/10/11/tempformer-temporally-consistent-transformer-for-video-denoising/" target="_blank" rel="noopener">Project page</a></p>
-    <div class="citebox">
-      <div class="citehd"><span>Reference format</span><button class="copybtn" data-target="citeAcm">Copy</button></div>
+    <p class="paper"><a href="https://link.springer.com/chapter/10.1007/978-3-031-19800-7_28" target="_blank" rel="noopener">TempFormer: Temporally Consistent Transformer for Video Denoising</a><br>ECCV 2022 · <a href="https://studios.disneyresearch.com/app/uploads/2022/09/TempFormer-Temporally-Consistent-Transformer-for-Video-Denoising.pdf" target="_blank" rel="noopener">PDF</a> · <a href="https://studios.disneyresearch.com/2022/10/11/tempformer-temporally-consistent-transformer-for-video-denoising/" target="_blank" rel="noopener">Project page</a></p>
+    <div class="card">
+      <div class="citehd"><span>Reference format</span><button class="btn copybtn" data-target="citeAcm">Copy</button></div>
       <pre id="citeAcm">Mingyang Song, Yang Zhang, and Tunç O. Aydın. 2022. TempFormer: Temporally Consistent Transformer for Video Denoising. In Computer Vision – ECCV 2022. Lecture Notes in Computer Science, vol 13679. Springer, Cham, 481–496. https://doi.org/10.1007/978-3-031-19800-7_28</pre>
     </div>
-    <div class="citebox">
-      <div class="citehd"><span>BibTeX</span><button class="copybtn" data-target="citeBib">Copy</button></div>
+    <div class="card">
+      <div class="citehd"><span>BibTeX</span><button class="btn copybtn" data-target="citeBib">Copy</button></div>
       <pre id="citeBib">@inproceedings{song2022tempformer,
   author    = {Song, Mingyang and Zhang, Yang and Ayd{\i}n, Tun\c{c} O.},
   title     = {TempFormer: Temporally Consistent Transformer for Video Denoising},
@@ -239,7 +178,7 @@
   <!-- The reserved-rights claim covers Mingyang's own text, figures and code. Nothing third-party
        ships here — the page has no data files and no vendored code — so unlike the other three
        project pages there is no licence-exception clause to add. -->
-  <div class="inner">&copy; 2026 Mingyang Song &middot; All rights reserved.</div>
+  <div class="wrap grid"><div>&copy; 2026 Mingyang Song &middot; All rights reserved.</div></div>
 </footer>
 
 <script>
