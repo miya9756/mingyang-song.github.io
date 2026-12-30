@@ -2041,7 +2041,6 @@ resulting clip playing under a wipe. What must not drift:
 **This page was a bottle-filling machine until 2026-12-30**: seven coloured bottles, five glasses, the shared
 one split down the middle. It was exact and it stood still, and flicker only exists in time. `6551a44` is the
 last commit that has it, with its design notes in this file. Its offline replicas were deleted on 2026-12-30.
-`scratchpad/ens_table.py` imported two of them, so it no longer runs.
 
 **There is NO self-citation, deliberately.** The figure is a proof of concept for the published work, so it is
 covered by citing the ECCV paper. Do not add an `@misc` for it.
