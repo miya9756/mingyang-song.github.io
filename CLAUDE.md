@@ -11,7 +11,15 @@ no build step, no bundler, no npm**. The only "build" is regenerating
 The landing page is `index.html` at the root, and it links four project pages:
 `projects/smv/` (SmoothMotionVectors), `projects/spdef/` (Spline Deformation Field),
 `projects/grain/` (PGNM, the noise playground) and `projects/tempformer/` (the sliding-block
-machine). The substantial piece is
+machine).
+
+**The four project pages stand on the homepage's grid** (since 2026-12-30): same columns, square corners,
+Inter, and the homepage's numeral in the margin. `projects/project.css` is the shared half, linked before each
+page's inline `<style>`, and names no colours; each page keeps its own palette. `triplanes.html` uses it too.
+`misc/` does not: it keeps Fraunces and its own look. See *Project pages* in
+`.claude/skills/site-design/SKILL.md`.
+
+The substantial piece is
 `projects/smv/` — a 100 % client-side player for compressed dynamic 3D-Gaussian
 ("4D-GS") scenes, the results site for *SmoothMotionVectors* (SIGGRAPH 2026).
 
@@ -67,7 +75,8 @@ Under *Elsewhere* it also links two image-backed cards: the external Pixiv galle
 `misc/` (**Miscellany**), a shelf for things that belong to no project. That page is not a
 project page — it borrows the landing page's warm paper rather than picking a temperature of
 its own, since it is a continuation of the personal site rather than a new destination, and it
-carries only the family bones (Fraunces headings, back pill, footer). It holds a shelf whose three
+carries its own bones (Fraunces headings, back pill, footer), which the project pages left behind on
+2026-12-30. It holds a shelf whose three
 items are `misc/museum/` (**Digital Museum**, below), its third room `misc/museum/room/` (**The Painted
 Room**, below) and **Oil Paint Tuner** — which since
 2026-09-06 is an **outbound link** to <https://miya9756.github.io/Oil-Paint-Tuner/> rather than a
@@ -1068,7 +1077,7 @@ The controls belonging to the *other* example carry **`data-only="<kind>"`** and
 transport as well as in the options block — the touch pad does. **That needs the CSS rule
 `[data-only][hidden]{display:none}`**: `.vrow` and `.tchk` both set `display`, and an author class
 selector outranks the UA stylesheet's `[hidden]`, so the attribute alone leaves the row on screen
-with only the script believing it is gone. (`.tbtn` sets no `display`, which is why the Load/Clear
+with only the script believing it is gone. (`.btn` sets no `display`, which is why the Load/Clear
 buttons' `hidden` has always worked.) The sibling rule beside it drops the separator a hidden row
 would otherwise leave above the visible one.
 
@@ -1171,9 +1180,9 @@ screens tall once loaded, so the page is long before anything is even running.
 - **`nav.toc`** sits under the *Playground* heading and links `#abCard` / `#amCard` / `#ptCard` /
   `#fdCard`. Its link text is the card's `<h3>` **verbatim** so the link and its destination cannot
   drift apart (and a screen reader announces the heading you are about to land on); a card renamed
-  without its entry is the one thing to watch, since nothing checks it. Same pill as the header's
-  `.back` button, so the two read as one family rather than two inventions, and it wraps rather
-  than scrolls horizontally, which would hide exactly the entry someone is hunting for. The card
+  without its entry is the one thing to watch, since nothing checks it. A two-column
+  index on hairlines, one column on a phone; never a horizontal scroller, which would hide exactly the
+  entry someone is hunting for. The card
   ids reuse the `ab`/`am`/`pt`/`fd` prefixes the transports already use. `#ptCard` predates this:
   it is also the trajectory group's `ui.root`, which `applyScene()` sweeps for `data-only`.
 - **`.totop`** is revealed only once the masthead has scrolled away, by an **IntersectionObserver
@@ -1189,15 +1198,14 @@ screens tall once loaded, so the page is long before anything is even running.
   one that still flies), with the pad on, and with that panel at the viewport's bottom-right. On a
   phone the grid is one column and the pad is on the FIRST panel, i.e. the topmost, so in practice
   they do not meet. Move the control before adding a pad to another card.
-- `scroll-behavior:smooth` and `.subcard{scroll-margin-top}` make a jump land the card's top edge
+- `scroll-behavior:smooth` and `.card{scroll-margin-top}` make a jump land the card's top edge
   just below the viewport edge instead of flush against it. Both are switched off in the
   reduced-motion block, along with the two new transitions.
 
-**Each comparison is a `.subcard`** — heading, lede, panels, transport, status line and view
-options in one bordered block, so it is unambiguous which transport drives which panels. Three
-tones make the nesting read without extra rules: page `--bg`, card `#f7f9fc`, white boxes inside.
-It is deliberately **not** the landing page's `.card`: that one is an `<a>` with a gradient hover,
-and a comparison has no single destination to click. A third comparison is another `.subcard`
+**Each comparison is a `.card.wide.pad`** — heading, lede, panels, transport, status line and view
+options in one bordered block, so it is unambiguous which transport drives which panels. Its
+`.chead` puts title and subtag left, ledes right. Unlike the landing page's cards it has no hover,
+because a comparison has no single destination to click. A new comparison is another such card
 plus its `GROUPS` entry.
 
 **Groups are the unit of synchronisation.** Clock and camera are per group — the two comparisons
@@ -1896,14 +1904,14 @@ The private copy of the OLD page (`~/grain_page_backup_2026-09-14/`) is the earl
 playground; it is **not** what this page is, so do not restore it over this one.
 
 **Order: the ways in first, then the playground.** Mingyang asked for the page to send people to the
-source code and the viewer before anything else, so the header ends in three `.way` buttons — the
+source code and the viewer before anything else, so the header ends in three `.ways` buttons — the
 studio (the one accent focal point), the code, the paper on arXiv — and the notice. Then *Playground*,
 *Earlier work* (the 2023 co-authored arXiv paper the page used to present, with its authors), the
 arXiv `@misc` citation, *Datasets & credits* (SIDD; Newson's renderer and GrainNet's training pairs;
 Netflix's *Nocturne*, CC BY 4.0) and the footer, which carries the third-party clause because the page
 ships presets fitted on those datasets.
 
-**The playground is three `.subcard`s, each one idea**, all in `playground.js` (an ES module with **no
+**The playground is three `.card.wide.pad`s, each one idea**, all in `playground.js` (an ES module with **no
 top-level await** — `boot()` — for the same esprima reason as the museum):
 
 1. **From static to camera noise** — z → t = A∗z → n = g(x, t) → y on one 256×256 picture, adapted from

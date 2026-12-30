@@ -28,7 +28,7 @@ header{border-bottom:3px solid var(--accent);padding:14px 0 38px}
 .barrow{display:inline-block;margin-right:.5em;transition:transform .2s}
 .back:hover .barrow{transform:translateX(-4px)}
 /* the project's number on the homepage, level with the title's capitals */
-.num{grid-column:1/3!important;padding-top:.5em;font-size:.92rem;font-weight:600;letter-spacing:.05em;
+.pnum{grid-column:1/3!important;padding-top:.5em;font-size:.92rem;font-weight:600;letter-spacing:.05em;
   color:var(--accent);font-variant-numeric:tabular-nums}
 /* Not in caps, unlike the homepage's name: SmoothMotionVectors and TempFormer are spelled by theirs.
    7.4vw keeps the longest single word on one line of a phone; a page with a shorter one raises --h1. */
@@ -51,10 +51,17 @@ section>h2{grid-column:1/3;align-self:start;margin:0;padding-top:.55em;font-size
   letter-spacing:.17em;line-height:1.6;text-transform:uppercase}
 h3{margin:0;font-size:1.32rem;font-weight:600;letter-spacing:-.015em;line-height:1.25}
 .lede{margin:0;max-width:44em;font-size:.94rem;color:var(--muted);text-wrap:pretty}
-.lede em{font-style:normal;font-weight:600;color:var(--ink)}
+.lede :is(em,strong,b){font-style:normal;font-weight:600;color:var(--ink)}
 .hint{margin:0;font-size:.8rem;color:var(--muted)}
+.hint :is(em,b){font-style:normal;font-weight:600;color:var(--ink)}
 
 /* ---- cards and controls ---- */
+/* .pad is a card whose contents stack. Its .chead puts the title left and the prose right, in halves across
+   the gutter, so the prose starts on the page's seventh column like every other two-part row here. */
+.pad{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:var(--gut)}
+.chead,.halves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px var(--gut);align-items:start}
+.chead .lede+.lede{margin-top:.8em}
+.sub{margin:.55em 0 0;font-size:.8rem;color:var(--muted)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
   box-shadow:0 1px 2px rgba(20,24,28,.07)}
 .btn{font:600 .72rem/1 'Inter',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,Arial,sans-serif;
@@ -63,6 +70,13 @@ h3{margin:0;font-size:1.32rem;font-weight:600;letter-spacing:-.015em;line-height
   transition:color .16s,border-color .16s,background-color .16s}
 .btn:hover:not(:disabled){color:var(--accent);border-color:var(--accent)}
 .btn:disabled{opacity:.45;cursor:default}
+/* the filled one: one per view, on the thing to do first */
+.btn.go{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.go:hover:not(:disabled){background:var(--ink);border-color:var(--ink);color:#fff}
+select{font-family:inherit;font-size:.8rem;font-weight:500;line-height:1.2;padding:.65em .8em;border:1px solid var(--line);
+  border-radius:var(--r);background:var(--surface);color:var(--ink);max-width:100%;cursor:pointer}
+select:hover:not(:disabled){border-color:var(--accent)}
+input:is([type=range],[type=checkbox]){accent-color:var(--accent)}
 output{font-family:var(--mono);font-variant-numeric:tabular-nums}
 :where(button,select,input,summary,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
@@ -74,6 +88,11 @@ output{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .copybtn{font-size:.66rem;padding:.8em 1.1em}
 pre{margin:0;padding:16px 20px;overflow-x:auto;font:12.5px/1.7 var(--mono);white-space:pre-wrap;word-break:break-word}
 
+/* ---- datasets and credits: hairlines, no box ---- */
+.ref{margin:0;padding:14px 0;border-top:1px solid var(--line);font-size:.82rem;line-height:1.7;color:var(--muted)}
+.ref:last-child{border-bottom:1px solid var(--line)}
+.ref strong{color:var(--ink);font-weight:600}
+
 footer{border-top:1px solid var(--line);padding:22px 0 44px;font-size:.66rem;font-weight:500;letter-spacing:.15em;
   line-height:1.8;text-transform:uppercase;color:var(--muted)}
 
@@ -81,13 +100,15 @@ footer{border-top:1px solid var(--line);padding:22px 0 44px;font-size:.66rem;fon
 @media(max-width:900px){
   .wrap{padding-inline:18px}
   .grid,section{grid-template-columns:minmax(0,1fr)}
-  .grid>*,section>*,section>h2,.grid>.wide,section>.wide,.back,.num{grid-column:1!important}
+  .grid>*,section>*,section>h2,.grid>.wide,section>.wide,.back,.pnum{grid-column:1!important}
   .back{margin-bottom:16px}
-  .num{padding:0 0 8px}
+  .pnum{padding:0 0 8px}
   .byline{display:block}
   .byline>*{display:block}
   main{padding-top:28px}
   section{row-gap:16px;margin-bottom:46px}
+  .pad{padding:16px;gap:16px}
+  .chead,.halves{grid-template-columns:minmax(0,1fr)}
   .citehd{padding-left:14px} pre{padding:14px}
 }
 @media(prefers-reduced-motion:reduce){

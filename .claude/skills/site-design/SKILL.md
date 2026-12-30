@@ -5,26 +5,22 @@ description: The design contract for this personal site — card pattern, gradie
 
 # Site design contract
 
-Hand-written CSS, no framework, no build. One inline `<style>` block per page:
+Hand-written CSS, no framework, no build. One inline `<style>` block per page, plus
+[projects/project.css](../../../projects/project.css), which the project pages share:
 the landing page ([index.html](../../../index.html)), the SMV viewer
 ([projects/smv/index.html](../../../projects/smv/index.html)), the SpDef project page
 ([projects/spdef/index.html](../../../projects/spdef/index.html)), the camera-noise
 playground ([projects/grain/index.html](../../../projects/grain/index.html)), and the
 sliding-block machine ([projects/tempformer/index.html](../../../projects/tempformer/index.html)).
-They are
-**separate design systems that rhyme** — do not try to share tokens between them. The landing
+They
+**share one layout and keep separate palettes**: do not share colour tokens between them. The landing
 page is theme-aware dark/light on warm paper; the viewer is a fixed warm-paper palette; SpDef
 is its deliberately cool counterpart; Grain is neutral graphite with one darkroom-amber accent;
 TempFormer is a pale bench-top green with a deep pine one. The last two are both **hue-poor on
 purpose** — on those pages the saturated colour is the data, so an opinionated accent competes
 with the thing the reader is comparing.
-A new project page picks its own palette the same way — the only thing it inherits is the
-page-chrome trio below.
-
-The two most recent project pages also share **bones**, not just chrome: Fraunces display serif
-for `h1`/`h2`/`h3`, the same back pill, card radius, section rhythm and section order
-(work → citation → datasets → footer). Follow that for the next one; only the temperature and
-the accent should change.
+A new project page picks its own palette the same way and takes everything else from
+*Project pages* below. `misc/` and what is under it is a different family (Fraunces, rounded).
 
 Run [verify-site](../verify-site/SKILL.md) after any change here.
 
@@ -148,6 +144,27 @@ and the page does not jump on load — `verify.py` does not check this, so check
 Give real `alt` text for content images; decorative backgrounds belong in CSS.
 Prefer a transparent PNG for figures: a baked-in white background forces an ugly choice
 between a glaring band in dark mode and a fake plate to hide it.
+
+## Project pages
+
+[projects/project.css](../../../projects/project.css) holds what the four pages and `triplanes.html` share:
+grid, masthead, section, card, button, citation, footer. It is linked **before** the page's inline `<style>`,
+which holds the palette and what only that page has.
+
+- **It names no colours.** It uses `--bg --surface --ink --muted --line --accent`, and each page defines all
+  six. `--h1` (default `7.4vw`) sizes the title on a phone: raise it when the title is short or breaks well.
+- **The homepage's axes, exactly**: section labels in `1/3`, text in `3/13`, figures `1/13` (`.wide`). At 1440
+  the left edges are 160 and 351 px on every page. Inside a `.card.pad`, `.chead` and `.halves` split across
+  the gutter, so the right half starts on the page's seventh column (732 px). Use those before a new split.
+- **The masthead**: `.back`, the homepage numeral `.pnum` (not `.num`, which is Grain's step list), `h1` in its
+  own capitals, `.subtitle`, `.byline`, then a 3px rule in the accent, where the homepage has `--grad`.
+- **Square, flat, hairlines.** Round is for what is round: spinners, dots, the movement pad.
+- **One filled button per view**, `.btn.go`, on the thing to do first. The rest are `.btn`.
+- **Use `padding-inline` on `.wrap`, never `padding`.** It sits on the same element as `main`, whose vertical
+  padding it would reset; every page once had no space under its header because of that.
+- Equations are the one serif: Grain's `--math`, a system stack, not a webfont.
+- **Panels inside iframes are not part of this.** Nor is any script: this is a stylesheet and markup.
+- Section order: work, citation, datasets, footer.
 
 ## Viewer
 

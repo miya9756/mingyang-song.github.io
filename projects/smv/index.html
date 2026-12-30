@@ -11,65 +11,25 @@
 <meta name="theme-color" content="#f4f2ec"><!-- must track --bg; Safari tints its chrome from this -->
 
 <!-- non-blocking: never delay first paint or compete with the scene download -->
-<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Inter:wght@400;500;600&display=swap">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap"></noscript>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="../project.css">
 <style>
+  /* Layout, type and card chrome are ../project.css; this is the player and its panels. The palette is the
+     homepage's own warm paper with the paper's violet. */
   :root{
-    /* fixed light palette, so pin color-scheme rather than leaving it `normal` — otherwise the
+    /* fixed light palette, so pin color-scheme rather than leaving it `normal`: otherwise the
        UA canvas, scrollbars, form controls and Safari's overscroll area stay white on a warm page.
        Keep the theme-color meta above in sync with --bg. */
     color-scheme:light;
-    --bg:#f4f2ec; --surface:#ffffff; --ink:#211d17; --muted:#7c746a;
-    --line:#e8e3d9; --accent:#5a3ec8; --accent-2:#9a86f2; --ok:#1c9b6b; --err:#c0392b; --view:#0c0c0f;
+    --bg:#f4f2ec; --surface:#ffffff; --ink:#211d17; --muted:#696157; --line:rgba(33,29,23,.16);
+    --accent:#5a3ec8; --accent-2:#9a86f2; --ok:#1c7a55; --err:#c0392b; --view:#0c0c0f;
   }
-  *{box-sizing:border-box}
-  /* background on html too — only html's paints the overscroll area Safari rubber-bands into */
-  html{height:100%;background:var(--bg)}
-  body{margin:0;min-height:100%;color:var(--ink);
-    background:var(--bg);
-    font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-  .inner{max-width:1180px;margin:0 auto;padding:0 clamp(20px,4vw,48px)}
-  header{background:linear-gradient(180deg,#fffdf9,#fbf9f3);border-bottom:1px solid var(--line);padding:32px 0 22px}
-  h1{margin:0;font-family:'Fraunces','Palatino Linotype',Georgia,'Times New Roman',serif;
-     font-weight:600;font-size:clamp(34px,5vw,52px);line-height:1.0;letter-spacing:-.018em;color:var(--ink)}
   h1 .accent{color:var(--accent)}
-  /* back to the personal site. '../../' not an absolute path, so it resolves correctly whether
-     the site is served from a user-site root or a project-site subpath. */
-  .back{display:inline-flex;align-items:center;gap:7px;margin:0 0 14px;font-size:13px;color:var(--muted);
-        text-decoration:none;padding:5px 11px 5px 9px;border:1px solid var(--line);border-radius:999px;
-        background:rgba(255,255,255,.55);transition:color .16s,border-color .16s,background-color .16s}
-  .back:hover{color:var(--accent);border-color:var(--accent);background:#fff;text-decoration:none}
-  .back .barrow{display:inline-block;transition:transform .16s}
-  .back:hover .barrow{transform:translateX(-3px)}
-  @media(prefers-reduced-motion:reduce){.back,.back .barrow{transition:none}.back:hover .barrow{transform:none}}
-  .tagline{margin:12px 0 0;font-family:'Fraunces',Georgia,serif;font-style:italic;
-     font-size:clamp(15px,1.7vw,19px);color:var(--muted)}
-  .tagline em{color:var(--accent);font-style:italic}
-  .subtitle{margin:8px 0 0;font-family:'Fraunces',Georgia,serif;font-weight:400;font-style:italic;font-size:clamp(15px,2vw,22px);color:var(--ink);opacity:.92;line-height:1.2}
-  footer .paper em{font-style:normal;color:var(--ink);font-weight:600}
-  .byline{margin:14px 0 0;font-size:13.5px;line-height:1.75;color:var(--muted)}
-  .byline .authors{color:var(--ink);font-weight:500}
-  /* author links stay in the byline's ink so four names still read as one line; the rule is the
-     only affordance, and it warms to the accent on hover */
-  .byline .authors a{color:inherit;text-decoration:none;border-bottom:1px solid var(--line);transition:color .15s,border-color .15s}
-  .byline .authors a:hover{color:var(--accent);border-bottom-color:var(--accent)}
-  .byline .affil{display:block;font-size:12px}
-  .byline sup{color:var(--accent);font-size:.7em;padding:0 1px}
-  .controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:24px}
-  select{font:inherit;font-size:14px;color:var(--ink);background:#fff;border:1px solid var(--line);
-     border-radius:9px;padding:9px 13px;min-width:300px;max-width:60vw;box-shadow:0 1px 2px rgba(0,0,0,.04)}
-  #bwSel,#specSel,#navSel{min-width:auto}
-  .btn{font:inherit;font-weight:600;font-size:14px;border:0;border-radius:9px;padding:9px 18px;cursor:pointer;
-     color:#fff;background:var(--accent);box-shadow:0 3px 12px rgba(90,62,200,.28);transition:background .15s}
-  .btn:hover:not(:disabled){background:#4a31b0}
-  .btn:disabled{opacity:.45;cursor:default;box-shadow:none}
-  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
-  .btn.ghost:hover:not(:disabled){background:#f3f1ec;border-color:#d8d3c8}
-  #stats{flex:0 0 100%;text-align:left;min-height:1.3em;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}#stats .ok{color:var(--ok);font-weight:600}
-  main{padding:26px 0 46px}
-  #wrap{position:relative;height:clamp(360px,58vh,680px);border:1px solid var(--line);border-radius:16px;
-     overflow:hidden;background:var(--view);box-shadow:0 18px 50px -14px rgba(30,22,60,.22)}
+  .controls{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+  #methodSel,#sceneSel{flex:1 1 170px;min-width:0}
+  #stats{flex:0 0 100%;min-height:1.3em;font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}#stats .ok{color:var(--ok);font-weight:600}
+  #wrap{position:relative;height:clamp(360px,58vh,680px);overflow:hidden;background:var(--view)}
   #gl{position:absolute;inset:0;width:100%;height:100%;display:none}
   #idle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#b7b1a4;font-size:14px}
   #idleDec{font-size:12px;opacity:.7}
@@ -82,74 +42,71 @@
   #load.setup #stage{color:#ffcf8a}
   .loadring{position:relative;width:90px;height:90px;display:grid;place-items:center}
   .ring{position:absolute;inset:0;border-radius:50%;border:4px solid rgba(255,255,255,.14);border-top-color:var(--accent-2);animation:spin .9s linear infinite}
-  .pct{font-family:'Fraunces',Georgia,serif;font-size:23px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
+  .pct{font-size:20px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
   @keyframes spin{to{transform:rotate(360deg)}}
-  #timer{font-family:'Fraunces',Georgia,serif;font-size:30px;font-variant-numeric:tabular-nums;letter-spacing:1px;color:#fff}#timer small{font-size:12px;opacity:.55}
+  #timer{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:#fff}#timer small{font-size:12px;opacity:.55}
   #stage{font-size:13px;font-weight:600;color:#fff}#sub{font-size:12px;color:#aaa498;min-height:1.2em}
   #fs{position:absolute;top:12px;right:12px;z-index:5;display:none;font:inherit;color:#fff;background:rgba(255,255,255,.12);
-     border:1px solid rgba(255,255,255,.28);border-radius:8px;padding:5px 10px;cursor:pointer}
+     border:1px solid rgba(255,255,255,.28);padding:5px 10px;cursor:pointer}
   #fs:hover{background:rgba(255,255,255,.22)}
   #buf{position:absolute;left:12px;bottom:12px;z-index:5;display:none;align-items:center;gap:8px;font-size:12px;color:#fff;
-     background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.2);border-radius:9px;padding:6px 12px;backdrop-filter:blur(4px)}
+     background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.2);padding:6px 12px;backdrop-filter:blur(4px)}
   #buf .dot{width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;animation:spin .8s linear infinite}
-  #wrap:fullscreen{height:100vh;width:100vw;border:0;border-radius:0;box-shadow:none}
-  #bar{display:none;gap:14px;align-items:center;margin-top:16px;background:var(--surface);border:1px solid var(--line);
-     border-radius:12px;padding:12px 18px;box-shadow:0 4px 16px -8px rgba(0,0,0,.12)}
-  #bar button{font:inherit;font-weight:600;font-size:13px;color:#fff;background:var(--accent);border:0;border-radius:8px;padding:7px 16px;cursor:pointer}
-  #bar button:hover{background:#4a31b0}
-  #bar input[type=range]{flex:1;accent-color:var(--accent);height:4px}
-  #bar .lbl{white-space:nowrap;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
-  #bar .lbl input{accent-color:var(--accent)}
-  #bar .lbl select{min-width:auto;padding:4px 8px;font-size:12.5px;border-radius:7px}
-  #panel{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 4px 16px -8px rgba(0,0,0,.1)}
-  #panelHdr{width:100%;text-align:left;font:inherit;font-weight:600;font-size:14px;color:var(--ink);background:none;border:0;padding:13px 18px;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+  #wrap:fullscreen{height:100vh;width:100vw}
+  /* the transport hangs off the viewer's bottom edge; the panels are cards of their own */
+  #bar{display:none;gap:16px;align-items:center;border-top:0;padding:12px var(--gut)}
+  #bar input[type=range]{flex:1;height:4px}
+  #bar .lbl{white-space:nowrap;font-size:.8rem;color:var(--muted);display:flex;align-items:center;gap:8px}
+  #mvPanel,#panel{margin-top:var(--gut);overflow:hidden}
+  .mvHdr,#panelHdr{font:inherit;font-weight:600;font-size:1.02rem;letter-spacing:-.01em;color:var(--ink);padding:18px var(--gut)}
+  #panelHdr{width:100%;text-align:left;background:none;border:0;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+  #panelHdr:focus-visible{outline-offset:-4px}
   #panelHdr .chev{color:var(--muted);transition:transform .2s}
   #panel.open #panelHdr .chev{transform:rotate(90deg)}
   #panelBody{max-height:0;overflow:hidden;transition:max-height .28s ease}
-  #panel.open #panelBody{max-height:300px}
-  .panelInner{padding:2px 18px 18px;display:flex;flex-direction:column;gap:16px}
-  .help{display:flex;flex-wrap:wrap;gap:10px 16px;font-size:12.5px;color:var(--muted);align-items:center}
-  kbd{font:inherit;font-size:11px;background:#f3f1ec;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--ink);margin:0 1px}
-  .settings{display:flex;flex-wrap:wrap;gap:20px;align-items:center;font-size:13px;color:var(--muted)}
+  #panel.open #panelBody{max-height:420px}
+  .panelInner{padding:0 var(--gut) var(--gut);display:flex;flex-direction:column;gap:18px}
+  .help{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:.8rem;color:var(--muted);align-items:center}
+  kbd{font:inherit;font-size:11px;border:1px solid var(--line);padding:2px 7px;color:var(--ink);margin:0 1px}
+  .settings{display:flex;flex-wrap:wrap;gap:12px var(--gut);align-items:center;font-size:.8rem;color:var(--muted)}
   .settings label{display:flex;align-items:center;gap:8px}
   /* .help and .settings label both set display, which outranks the UA's [hidden]; the fly/orbit
      switch hides rows by attribute, so without this they would stay on screen */
   #panel [hidden]{display:none}
-  .settings input[type=range]{accent-color:var(--accent);width:120px}
-  .settings input[type=checkbox]{accent-color:var(--accent)}
+  .settings input[type=range]{width:120px}
   /* an option the loaded scene can't express: dimmed, disabled, and tagged, so a control that
      does nothing here never reads as a broken one. The tick itself is left alone — it's the
      user's standing preference, and it takes effect again on a scene that supports it. */
   label.na{opacity:.42}
   .na input,.na select{cursor:not-allowed}
-  .naTag{font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:-3px}
-  #mvPanel{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 4px 16px -8px rgba(0,0,0,.1)}
-  #mvPanel .mvHdr{font:inherit;font-weight:600;font-size:14px;color:var(--ink);padding:13px 18px 2px;display:flex;align-items:baseline;gap:8px}
-  #mvPanel .mvHdr small{font-weight:400;font-size:11.5px;color:var(--muted)}
-  #mvPanel .mvBody{padding:10px 18px 4px;display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
-  .mvViz{flex:0 0 auto;display:flex;flex-direction:column;gap:5px;align-items:center}
-  #mvCanvas{width:150px;height:150px;border:1px solid var(--line);border-radius:8px;background:#0c0c0f;image-rendering:pixelated;display:block}
-  .mvViz .mvCap{font-size:10.5px;color:var(--muted);letter-spacing:.02em}
-  #mvPanel .mvStats{flex:1;min-width:210px;align-self:center;font-size:12.5px;color:var(--muted);line-height:1.85;font-variant-numeric:tabular-nums}
-  #mvPanel .mvStats b{color:var(--ink);font-weight:600}
-  .mvMapWrap{padding:6px 18px 14px;border-top:1px solid var(--line);margin-top:8px}
-  .mvMapLbl{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px}
+  .naTag{font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);padding:0 4px;margin-left:-3px}
+  .mvHdr{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding-bottom:0}
+  .mvHdr small{font-weight:400;font-size:.8rem;letter-spacing:0;color:var(--muted)}
+  .mvBody{padding:16px var(--gut) 20px;display:flex;gap:var(--gut);align-items:flex-start;flex-wrap:wrap}
+  .mvViz{flex:0 0 auto;display:flex;flex-direction:column;gap:7px}
+  #mvCanvas{width:150px;height:150px;background:#0c0c0f;image-rendering:pixelated;display:block}
+  .mvCap{font-size:.72rem;color:var(--muted)}
+  .mvStats{flex:1;min-width:210px;font-size:.8rem;color:var(--muted);line-height:1.85;font-variant-numeric:tabular-nums}
+  .mvStats b{color:var(--ink);font-weight:600}
+  .mvMapWrap{padding:14px var(--gut) 20px;border-top:1px solid var(--line)}
+  .mvMapLbl{font-size:.66rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.17em;margin-bottom:10px}
   #mvGops{display:flex;flex-wrap:wrap;gap:3px}
-  .gd{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--line);box-shadow:inset 0 0 0 1px rgba(0,0,0,.07)}
+  .gd{display:inline-block;width:11px;height:11px;background:var(--line)}
   .gd-active{background:#16a34a;box-shadow:0 0 0 2px rgba(22,163,74,.25)}
   .gd-resident{background:#3b82f6}
   .gd-decoding{background:#f59e0b}
-  .gd-pending{background:#ece7db}
-  .mvLegend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:11px;color:var(--muted)}
-  .mvLegend span{display:inline-flex;align-items:center;gap:5px}
+  .gd-pending{background:#ddd7c9}
+  .mvLegend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:.72rem;color:var(--muted)}
+  .mvLegend span{display:inline-flex;align-items:center;gap:6px}
   .mvLegend .gd{width:9px;height:9px}
   /* One row per visualization: its toggle first, then the sliders that only affect it. A flat
      wrap of eight controls gave no clue which slider belonged to which checkbox. */
-  .mvTraj{padding:11px 18px;border-top:1px solid var(--line);margin-top:8px;display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--muted)}
-  .mvRow{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+  .mvTraj{padding:0 var(--gut);font-size:.8rem;color:var(--muted)}
+  .mvRow{display:flex;flex-wrap:wrap;gap:8px var(--gut);align-items:center;padding:11px 0;border-top:1px solid var(--line)}
   .mvTraj label{display:flex;align-items:center;gap:8px}
-  .mvTraj input[type=range]{accent-color:var(--accent);width:120px}
-  .mvTraj input[type=checkbox]{accent-color:var(--accent)}
+  .mvRow label:first-child{min-width:11.5em;color:var(--ink);font-weight:500}
+  .mvTraj input[type=range]{width:120px}
+  #panel input[type=checkbox],#mvPanel input[type=checkbox],#bar input[type=checkbox]{margin:0}
   /* Holding a control is the normal way to use this pad, and a hold is also what iOS reads as
      "select this text" — long-pressing ▲ raised the selection callout and magnifier over the
      scene. pointerdown's preventDefault() does not stop it; these four do, and they go on the
@@ -163,22 +120,7 @@
   #vbtns{position:absolute;right:18px;bottom:18px;display:flex;flex-direction:column;gap:12px;pointer-events:auto}
   #vbtns button{width:52px;height:52px;border-radius:50%;font-size:17px;color:#fff;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(4px);cursor:pointer;touch-action:none}
   #vbtns button:active{background:rgba(255,255,255,.32)}
-  footer{border-top:1px solid var(--line);margin-top:40px;padding:30px 0 56px}
-  footer h2{font-family:'Fraunces',Georgia,serif;font-size:23px;font-weight:600;margin:0 0 14px;color:var(--ink)}
-  footer .paper{font-size:14px;color:var(--muted);margin:0 0 22px;line-height:1.65}
-  footer a{color:var(--accent);text-decoration:none}
-  footer a:hover{text-decoration:underline}
-  .citebox{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:0 0 16px;overflow:hidden}
-  .citehd{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);font-size:13px;font-weight:600;color:var(--ink)}
-  .citebox pre{margin:0;padding:16px;font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);white-space:pre-wrap;word-break:break-word}
-  .copybtn{font:inherit;font-size:12px;font-weight:600;color:#fff;background:var(--accent);border:0;border-radius:7px;padding:5px 12px;cursor:pointer}
-  .copybtn:hover{background:#4a31b0}
-  footer .ack{font-size:13px;color:var(--muted);line-height:1.7;margin:0 0 6px}
-  footer .ack .ref{display:block;margin-top:8px;padding-left:20px;text-indent:-20px;font-size:12.5px}
-  footer .note{font-size:12.5px;color:var(--muted);line-height:1.6;margin:22px 0 0;padding:12px 15px;background:#faf6ee;border:1px solid #ece2cf;border-radius:10px}
-  footer .contact{margin:26px 0 0;font-size:13.5px;color:var(--ink)}
-  .globecard{margin:0 0 26px}
-  .globewrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);
+  .globewrap{position:relative;overflow:hidden;
      background:radial-gradient(120% 90% at 50% 32%, #16151f 0%, #0b0b10 62%, #08080c 100%)}
   .globewrap canvas{display:block;width:100%;height:340px;touch-action:none}
   .globelegend{position:absolute;top:11px;right:13px;font-size:11px;letter-spacing:.02em;
@@ -191,6 +133,9 @@
   .globecap .loc{color:#8fe3c9;font-weight:600}
   .globecap .dim{color:#8a8494}
   #err{position:fixed;left:0;bottom:0;right:0;z-index:99;color:#fff;background:rgba(150,30,30,.95);font:12px ui-monospace,monospace;padding:8px;white-space:pre-wrap;display:none}
+  .contact{margin:0;font-size:.94rem}
+  @media(max-width:600px){#bar{flex-wrap:wrap} #bar input[type=range]{flex:1 0 100%;order:9}}
+  @media(prefers-reduced-motion:reduce){#panelBody,#panelHdr .chev{transition:none}}
 </style>
 </head>
 <body>
@@ -203,33 +148,37 @@
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(e){console.warn('[smv] service worker registration skipped:',e&&e.message||e);});
 </script>
 <header>
-  <div class="inner">
+  <div class="wrap grid">
     <a class="back" href="../../"><span class="barrow" aria-hidden="true">←</span> Mingyang Song</a>
+    <span class="pnum" aria-hidden="true">01</span>
     <h1><span class="accent">Smooth</span>MotionVectors</h1>
     <p class="subtitle">Optimizing Your Content for Video Codecs in Free View Video Compression</p>
     <div class="byline">
       <span class="authors">Mingyang Song<sup>1,2</sup>, <a href="https://scholar.google.com/citations?user=gwP_ARgAAAAJ&amp;hl=en" target="_blank" rel="noopener">Yang Zhang</a><sup>1</sup>, <a href="https://vlg.inf.ethz.ch/team/Prof-Dr-Siyu-Tang.html" target="_blank" rel="noopener">Siyu Tang</a><sup>2</sup>, <a href="https://scholar.google.com/citations?user=E0fxZeUAAAAJ&amp;hl=en" target="_blank" rel="noopener">Tunç Ozan Aydın</a><sup>1</sup></span>
       <span class="affil"><sup>1</sup>Disney Research Studios, Switzerland &nbsp;&nbsp; <sup>2</sup>ETH Zürich, Switzerland &nbsp;·&nbsp; SIGGRAPH Conference Papers ’26</span>
     </div>
-    <p class="tagline">Web player — compressed 4D Gaussian scene decoded <em>entirely in your browser</em>. No GPU, no install.</p>
-    <div class="controls">
-      <select id="methodSel" title="Dataset"></select>
-      <select id="sceneSel" title="Scene — kept across dataset changes when it exists in both"></select>
-      <select id="bwSel" title="Simulated link speed for the download (for the transmission demo)">
-        <option value="0" selected>Link: full speed</option>
-        <option value="2">2 Mb/s (slow)</option>
-        <option value="10">10 Mb/s</option>
-        <option value="50">50 Mb/s</option>
-        <option value="100">100 Mb/s</option>
-        <option value="200">200 Mb/s</option>
-      </select>
-      <button class="btn" id="loadBtn">▶ Load &amp; view</button>
-      <button class="btn ghost" id="clearBtn" disabled>✕ Clear</button>
-      <span id="stats"></span>
-    </div>
   </div>
 </header>
-<main class="inner">
+<main class="wrap">
+<section>
+  <h2>Viewer</h2>
+  <p class="lede">Web player — compressed 4D Gaussian scene decoded <em>entirely in your browser</em>. No GPU, no install.</p>
+  <div class="controls">
+    <select id="methodSel" title="Dataset"></select>
+    <select id="sceneSel" title="Scene — kept across dataset changes when it exists in both"></select>
+    <select id="bwSel" title="Simulated link speed for the download (for the transmission demo)">
+      <option value="0" selected>Link: full speed</option>
+      <option value="2">2 Mb/s (slow)</option>
+      <option value="10">10 Mb/s</option>
+      <option value="50">50 Mb/s</option>
+      <option value="100">100 Mb/s</option>
+      <option value="200">200 Mb/s</option>
+    </select>
+    <button class="btn go" id="loadBtn">▶ Load &amp; view</button>
+    <button class="btn" id="clearBtn" disabled>✕ Clear</button>
+    <span id="stats"></span>
+  </div>
+  <div class="wide">
   <div id="wrap">
     <canvas id="gl"></canvas>
     <div id="idle"><div>Choose a scene above and press <b>Load &amp; view</b>.</div><div id="idleDec"><span class="minispin"></span>preparing decoder…</div></div>
@@ -243,8 +192,8 @@
     <div id="buf"><span class="dot"></span><span id="bufMsg">buffering…</span></div>
     <div id="vctrl"><div id="joy"><div id="joyknob"></div></div><div id="vbtns"><button id="vup" title="up">▲</button><button id="vdn" title="down">▼</button></div></div>
   </div>
-  <div id="bar">
-    <button id="play" disabled>▶ play</button>
+  <div id="bar" class="card">
+    <button class="btn go" id="play" disabled>▶ play</button>
     <span class="lbl" id="frameLbl">—</span>
     <input type="range" id="scrub" min="0" max="0" value="0" step="1"/>
     <label class="lbl" title="Cross-fade gaussians across GOP boundaries (smoothstep)"><input type="checkbox" id="blendChk" checked/> blend</label>
@@ -256,7 +205,7 @@
         <option value="15" selected>full (l3)</option>
       </select></label>
   </div>
-  <div id="mvPanel">
+  <div id="mvPanel" class="card">
     <div class="mvHdr">Stream Monitor <small>in-browser HEVC decode · live telemetry</small></div>
     <div class="mvBody">
       <div class="mvViz">
@@ -291,7 +240,7 @@
       </div>
     </div>
   </div>
-  <div id="panel" class="open">
+  <div id="panel" class="card open">
     <button id="panelHdr" aria-expanded="true">⚙ Controls &amp; navigation <span class="chev">▸</span></button>
     <div id="panelBody"><div class="panelInner">
       <div class="help" id="helpFly" hidden><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>E</kbd> / <kbd>Q</kbd> up / down</span><span><b>drag</b> look</span><span><b>scroll</b> move speed</span><span><kbd>Shift</kbd> faster</span></div>
@@ -302,33 +251,34 @@
             <option value="fly">✈ fly through</option>
             <option value="orbit" selected>⟳ orbit the scene</option>
           </select></label>
-        <button class="btn ghost" id="resetView">⟲ Reset view</button>
+        <button class="btn" id="resetView">⟲ Reset view</button>
         <label id="speedCtl" hidden>Speed <input type="range" id="speedSlider" min="1" max="50" value="30"/></label>
         <label id="touchCtl" hidden><input type="checkbox" id="touchToggle"/> Touch controls (phone)</label>
       </div>
     </div></div>
   </div>
-</main>
-<footer>
-  <div class="inner">
+  </div>
+</section>
+
+  <section>
     <h2>Live viewers</h2>
-    <p class="paper" style="margin-bottom:14px">A live look at who's streaming these scenes. Each arc links our lab at ETH Zürich to a viewer, fading as it settles — including yours, right now. (Pages are actually served worldwide via CDN; the Zürich node is our symbolic home.)</p>
-    <div class="globecard">
-      <div class="globewrap" id="globeWrap">
+    <p class="lede">A live look at who's streaming these scenes. Each arc links our lab at ETH Zürich to a viewer, fading as it settles — including yours, right now. (Pages are actually served worldwide via CDN; the Zürich node is our symbolic home.)</p>
+    <div class="wide globewrap" id="globeWrap">
         <canvas id="globeCanvas"></canvas>
         <div class="globelegend"><b style="color:#d17bff">●</b> you &nbsp; <b style="color:#f0c674">●</b> origin · ETH Zürich</div>
         <div class="globecap" id="globeCap"><span class="dim">Establishing connection…</span></div>
-      </div>
     </div>
+  </section>
 
+  <section>
     <h2>Citation</h2>
-    <p class="paper">📄 <a href="https://doi.org/10.1145/3799902.3811112" target="_blank" rel="noopener">SmoothMotionVectors: Optimizing Your Content for Video Codecs in Free View Video Compression</a><br>SIGGRAPH Conference Papers ’26, Los Angeles, CA, USA · DOI <a href="https://doi.org/10.1145/3799902.3811112" target="_blank" rel="noopener">10.1145/3799902.3811112</a></p>
-    <div class="citebox">
-      <div class="citehd"><span>ACM Reference Format</span><button class="copybtn" data-target="citeAcm">Copy</button></div>
+    <p class="paper"><a href="https://doi.org/10.1145/3799902.3811112" target="_blank" rel="noopener">SmoothMotionVectors: Optimizing Your Content for Video Codecs in Free View Video Compression</a><br>SIGGRAPH Conference Papers ’26, Los Angeles, CA, USA · DOI <a href="https://doi.org/10.1145/3799902.3811112" target="_blank" rel="noopener">10.1145/3799902.3811112</a></p>
+    <div class="card">
+      <div class="citehd"><span>ACM Reference Format</span><button class="btn copybtn" data-target="citeAcm">Copy</button></div>
       <pre id="citeAcm">Mingyang Song, Yang Zhang, Siyu Tang, and Tunç Ozan Aydın. 2026. SmoothMotionVectors: Optimizing Your Content for Video Codecs in Free View Video Compression. In Special Interest Group on Computer Graphics and Interactive Techniques Conference Conference Papers (SIGGRAPH Conference Papers ’26), July 19–23, 2026, Los Angeles, CA, USA. ACM, New York, NY, USA, 11 pages. https://doi.org/10.1145/3799902.3811112</pre>
     </div>
-    <div class="citebox">
-      <div class="citehd"><span>BibTeX</span><button class="copybtn" data-target="citeBib">Copy</button></div>
+    <div class="card">
+      <div class="citehd"><span>BibTeX</span><button class="btn copybtn" data-target="citeBib">Copy</button></div>
       <pre id="citeBib">@inproceedings{song2026smoothmotionvectors,
   author    = {Song, Mingyang and Zhang, Yang and Tang, Siyu and Ayd{\i}n, Tun\c{c} Ozan},
   title     = {SmoothMotionVectors: Optimizing Your Content for Video Codecs in Free View Video Compression},
@@ -344,31 +294,38 @@
   series    = {SIGGRAPH Conference Papers '26}
 }</pre>
     </div>
+  </section>
 
+  <section>
     <h2>Built with</h2>
-    <p class="paper">Our contribution is the <em>compressor</em> — the in-browser player itself is only possible thanks to antimatter15's <a href="https://github.com/antimatter15/splat" target="_blank" rel="noopener">splat</a> WebGL2 rasterizer (after <a href="https://www.cs.umd.edu/~zwicker/publications/EWASplatting-TVCG02.pdf" target="_blank" rel="noopener">EWA splatting</a> &amp; <a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/" target="_blank" rel="noopener">3D Gaussian Splatting</a>), <a href="https://ffmpeg.org/" target="_blank" rel="noopener">FFmpeg</a> via <a href="https://github.com/ffmpegwasm/ffmpeg.wasm" target="_blank" rel="noopener">ffmpeg.wasm</a> for in-browser HEVC decode, and <a href="https://github.com/101arrowz/fflate" target="_blank" rel="noopener">fflate</a> for keyframe NPZ unzip.</p>
+    <p class="lede">Our contribution is the <em>compressor</em> — the in-browser player itself is only possible thanks to antimatter15's <a href="https://github.com/antimatter15/splat" target="_blank" rel="noopener">splat</a> WebGL2 rasterizer (after <a href="https://www.cs.umd.edu/~zwicker/publications/EWASplatting-TVCG02.pdf" target="_blank" rel="noopener">EWA splatting</a> &amp; <a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/" target="_blank" rel="noopener">3D Gaussian Splatting</a>), <a href="https://ffmpeg.org/" target="_blank" rel="noopener">FFmpeg</a> via <a href="https://github.com/ffmpegwasm/ffmpeg.wasm" target="_blank" rel="noopener">ffmpeg.wasm</a> for in-browser HEVC decode, and <a href="https://github.com/101arrowz/fflate" target="_blank" rel="noopener">fflate</a> for keyframe NPZ unzip.</p>
+  </section>
 
+  <section>
     <h2>Datasets</h2>
-    <p class="ack">The sample scenes come from open-source dynamic-scene datasets, used here for research demonstration. Please cite the original authors:</p>
-    <p class="ack">
-      <span class="ref"><strong><a href="https://www.albertpumarola.com/research/D-NeRF/index.html" target="_blank" rel="noopener">D-NeRF</a></strong> — synthetic dynamic scenes.<br>
-      Albert Pumarola, Enric Corona, Gerard Pons-Moll, and Francesc Moreno-Noguer. 2021. D-NeRF: Neural Radiance Fields for Dynamic Scenes. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR).</span>
-      <span class="ref"><strong><a href="https://hypernerf.github.io/" target="_blank" rel="noopener">HyperNeRF</a></strong> — casually captured real-world scenes.<br>
-      Keunhong Park, Utkarsh Sinha, Peter Hedman, Jonathan T. Barron, Sofien Bouaziz, Dan B Goldman, Ricardo Martin-Brualla, and Steven M. Seitz. 2021. HyperNeRF: A Higher-Dimensional Representation for Topologically Varying Neural Radiance Fields. ACM Transactions on Graphics (Proc. SIGGRAPH Asia) 40, 6 (2021).</span>
-      <span class="ref"><strong><a href="https://jokeryan.github.io/projects/nerf-ds/" target="_blank" rel="noopener">NeRF-DS</a></strong> — real-world captures of dynamic specular objects.<br>
-      Zhiwen Yan, Chen Li, and Gim Hee Lee. 2023. NeRF-DS: Neural Radiance Fields for Dynamic Specular Objects. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR).</span>
-    </p>
+    <p class="lede">The sample scenes come from open-source dynamic-scene datasets, used here for research demonstration. Please cite the original authors:</p>
+    <div>
+      <p class="ref"><strong><a href="https://www.albertpumarola.com/research/D-NeRF/index.html" target="_blank" rel="noopener">D-NeRF</a></strong> — synthetic dynamic scenes.<br>
+      Albert Pumarola, Enric Corona, Gerard Pons-Moll, and Francesc Moreno-Noguer. 2021. D-NeRF: Neural Radiance Fields for Dynamic Scenes. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR).</p>
+      <p class="ref"><strong><a href="https://hypernerf.github.io/" target="_blank" rel="noopener">HyperNeRF</a></strong> — casually captured real-world scenes.<br>
+      Keunhong Park, Utkarsh Sinha, Peter Hedman, Jonathan T. Barron, Sofien Bouaziz, Dan B Goldman, Ricardo Martin-Brualla, and Steven M. Seitz. 2021. HyperNeRF: A Higher-Dimensional Representation for Topologically Varying Neural Radiance Fields. ACM Transactions on Graphics (Proc. SIGGRAPH Asia) 40, 6 (2021).</p>
+      <p class="ref"><strong><a href="https://jokeryan.github.io/projects/nerf-ds/" target="_blank" rel="noopener">NeRF-DS</a></strong> — real-world captures of dynamic specular objects.<br>
+      Zhiwen Yan, Chen Li, and Gim Hee Lee. 2023. NeRF-DS: Neural Radiance Fields for Dynamic Specular Objects. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR).</p>
+    </div>
+    <p class="hint">An evolving gallery — we'll keep adding scenes to these datasets, with more datasets to come. Check back for new results.</p>
+    <p class="hint">Note: this lightweight in-browser pipeline may differ slightly from the original GPU rendering — small differences arise from the CPU depth sort and the simplified rasterizer.</p>
+  </section>
 
-    <p class="note">🔄 An evolving gallery — we'll keep adding scenes to these datasets, with more datasets to come. Check back for new results.</p>
-
-    <p class="note">Note: this lightweight in-browser pipeline may differ slightly from the original GPU rendering — small differences arise from the CPU depth sort and the simplified rasterizer.</p>
-
+  <section>
+    <h2>Contact</h2>
     <p class="contact">Please contact Mingyang Song (<a href="mailto:mingyang.song@inf.ethz.ch">mingyang.song@inf.ethz.ch</a>) for questions.</p>
-    <!-- This page had no copyright line at all. The claim covers our own text, figures and viewer
+  </section>
+</main>
+<footer>
+    <!-- The claim covers our own text, figures and viewer
          code; ffmpeg.wasm, fflate, the splat rasterizer and the three datasets credited above all
          keep their own licences, which is what the second sentence is for. -->
-    <p class="contact">&copy; 2026 Mingyang Song &middot; All rights reserved. Third-party code and datasets remain under their own licences, as credited above.</p>
-  </div>
+  <div class="wrap grid"><div>&copy; 2026 Mingyang Song &middot; All rights reserved. Third-party code and datasets remain under their own licences, as credited above.</div></div>
 </footer>
 
 <script type="module">

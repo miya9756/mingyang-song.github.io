@@ -11,229 +11,104 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <meta name="theme-color" content="#eef1f5"><!-- must track --bg; Safari tints its chrome from this -->
 
-<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Inter:wght@400;500;600&display=swap">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap"></noscript>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="../project.css">
 <style>
-  /* Cool counterpart to the SMV viewer's warm paper. Same bones on purpose — Fraunces display
-     serif, the same back pill, card chrome, spacing rhythm and section order — so the two project
-     pages read as one site; only the palette temperature and the accent change. The accent pair is
-     lifted from this paper's own teaser (its blue and green), so the figure sits native on the page
-     rather than imported onto it. */
+  /* Layout, type and card chrome are ../project.css. The palette is the cool counterpart to the SMV
+     viewer's warm paper; its blue and green are lifted from this paper's own teaser. */
   :root{
-    /* fixed light palette, so pin color-scheme rather than leaving it `normal` — otherwise the
+    /* fixed light palette, so pin color-scheme rather than leaving it `normal`: otherwise the
        UA canvas, scrollbars, form controls and Safari's overscroll area stay white while the page
        is tinted. Keep the theme-color meta above in sync with --bg. */
     color-scheme:light;
-    --bg:#eef1f5; --surface:#ffffff; --ink:#14181d; --muted:#5f6a78; --line:#dde3ea;
-    --accent:#1f5fbf; --accent-2:#2e8b57; --shadow:rgba(20,30,45,.13);
+    --bg:#eef1f5; --surface:#ffffff; --ink:#14181d; --muted:#566170; --line:rgba(20,24,29,.16);
+    --accent:#1f5fbf; --h1:11vw;
   }
-  *{box-sizing:border-box}
-  /* background on html too — only html's paints the overscroll area Safari rubber-bands into */
-  html{-webkit-text-size-adjust:100%;background:var(--bg)}
-  body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
-       font:16px/1.65 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-       -webkit-font-smoothing:antialiased}
-  .inner{max-width:1180px;margin:0 auto;padding:0 clamp(20px,4vw,48px)}
-  a{color:var(--accent);text-decoration:none}
-  a:hover{text-decoration:underline}
 
-  header{background:linear-gradient(180deg,#f7f9fc,#f1f4f8);border-bottom:1px solid var(--line);padding:32px 0 26px}
-  /* back to the personal site. '../../' not an absolute path, so it resolves correctly whether
-     the site is served from a user-site root or a project-site subpath. */
-  .back{display:inline-flex;align-items:center;gap:7px;margin:0 0 14px;font-size:13px;color:var(--muted);
-        text-decoration:none;padding:5px 11px 5px 9px;border:1px solid var(--line);border-radius:999px;
-        background:rgba(255,255,255,.6);transition:color .16s,border-color .16s,background-color .16s}
-  .back:hover{color:var(--accent);border-color:var(--accent);background:#fff;text-decoration:none}
-  .back .barrow{display:inline-block;transition:transform .16s}
-  .back:hover .barrow{transform:translateX(-3px)}
+  /* Contents: an index in two columns, on the same axes as everything under it. */
+  .toc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gut);border-bottom:1px solid var(--line)}
+  .toc a{display:flex;gap:1em;padding:11px 0;border-top:1px solid var(--line);color:var(--ink);font-size:.88rem;line-height:1.45}
+  .toc a:hover{color:var(--accent);text-decoration:none}
+  .lede em{font-style:italic;font-weight:400;color:inherit}   /* here <em> is a variable or a scene's name */
+  .toc a b{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums}
+  /* a jump lands the card a little below the viewport's edge, so its heading does not read as cropped */
+  .card{scroll-margin-top:16px}
+  html{scroll-behavior:smooth}
 
-  h1{margin:0;font-family:'Fraunces','Palatino Linotype',Georgia,'Times New Roman',serif;
-     font-weight:600;font-size:clamp(32px,4.6vw,48px);line-height:1.05;letter-spacing:-.018em;color:var(--ink)}
-  .subtitle{margin:10px 0 0;font-family:'Fraunces',Georgia,serif;font-weight:400;font-style:italic;
-            font-size:clamp(15px,2vw,21px);color:var(--ink);opacity:.9;line-height:1.25}
-  .byline{margin:16px 0 0;font-size:13.5px;line-height:1.8;color:var(--muted)}
-  .byline .authors{color:var(--ink);font-weight:500}
-  .byline .affil{display:block;font-size:12px}
-  .byline sup{color:var(--accent);font-size:.7em;padding:0 1px}
-  /* author links stay in the byline's ink so six names still read as one line; the rule is the
-     only affordance, and it warms to the accent on hover */
-  .byline .authors a{color:inherit;text-decoration:none;border-bottom:1px solid var(--line);
-                     transition:color .15s,border-color .15s}
-  .byline .authors a:hover{color:var(--accent);border-bottom-color:var(--accent)}
-
-  main{padding:30px 0 20px}
-  h2{font-family:'Fraunces',Georgia,serif;font-size:23px;font-weight:600;margin:0 0 14px;color:var(--ink)}
-  section{margin:0 0 40px}
-  .lede{margin:0 0 16px;font-size:14.5px;color:var(--muted);max-width:78ch}
-
-  /* Side-by-side playground. Each pane is an <iframe> of viewer.html, one scene each — the
-     renderer keeps its scene in module-level state, so a document per pane buys two independent
-     WebGL contexts and decoders for free. The host page owns the transport and the camera link;
-     see the script at the foot of this file for the message protocol.
+  /* Each pane is an <iframe> of a viewer, one scene each: the renderer keeps its scene in module-level
+     state, so a document per pane buys independent WebGL contexts. The host page owns the transport and
+     the camera link; see the script at the foot of this file for the message protocol.
      aspect-ratio 1/1 matches the D-NeRF test camera (800x800), so the pane is the right shape
      before the viewer loads and the page never jumps. */
-  .ab{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  .ab3{grid-template-columns:repeat(3,1fr)}
-  @media(max-width:760px){.ab{grid-template-columns:1fr}}
-  /* three square panels need more room than two before they stop being readable */
-  @media(max-width:980px){.ab3{grid-template-columns:1fr}}
-  /* One panel, so nothing to line up against: left full-width it would tower over the two-panel
-     card above it. Capped and centred instead, and 5:4 rather than square because a standing
-     figure needs the height and its trails need the width. */
+  .ab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gut)}
+  .ab3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  /* one panel: the whole card, wide, because a trail needs the room and a square would tower */
   .ab1{grid-template-columns:minmax(0,1fr)}
-  .ab1 .pane{max-width:700px;margin:0 auto;width:100%}
-  .ab1 .stagebox{aspect-ratio:5/4}
-  /* Each comparison is a self-contained card: its own heading, panels, transport, status line and
-     view options. With two of them the section otherwise runs on, and it stops being obvious which
-     transport drives which set of panels.
-     Three tones, so the nesting reads without extra borders: page --bg, card #f7f9fc, and the
-     white panels/boxes inside it. A card is NOT a .card from the landing page — that one is an
-     <a> with a gradient hover, and this has no single destination to click. */
-  .subcard{background:#f7f9fc;border:1px solid var(--line);border-radius:14px;
-           padding:16px 18px 18px;margin:0 0 18px}
-  .subhd{margin:0 0 12px;padding:0 0 11px;border-bottom:1px solid var(--line)}
-  .subhd h3{margin:0;font-family:'Fraunces',Georgia,serif;font-size:18.5px;font-weight:600;color:var(--ink)}
-  .subtag{margin:4px 0 0;font-size:11.5px;color:var(--muted)}
-  .subcard .lede{font-size:13.5px;margin:0 0 14px}
-  .subcard .hint:last-child{margin-bottom:0}
-  .pane{margin:0}
-  .pane figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 9px;margin:0 0 7px}
-  .ptitle{font-family:'Fraunces',Georgia,serif;font-size:15.5px;font-weight:600;color:var(--ink)}
-  .ptag{font-size:11.5px;color:var(--muted)}
-  .stagebox{position:relative;aspect-ratio:1/1;border:1px solid var(--line);border-radius:12px;
-            overflow:hidden;background:#ffffff}
+  .ab1 .stagebox{aspect-ratio:16/9}
+  @media(max-width:760px){.ab{grid-template-columns:minmax(0,1fr)}}
+  /* three square panels need more room than two before they stop being readable */
+  @media(max-width:900px){.ab3{grid-template-columns:minmax(0,1fr)} .ab1 .stagebox{aspect-ratio:5/4}}
+  .pane{margin:0;display:flex;flex-direction:column;justify-content:flex-end}   /* stages stay level when one caption wraps */
+  .pane figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0 0 9px}
+  .ptitle{font-size:.94rem;font-weight:600}
+  .ptag{font-size:.8rem;color:var(--muted)}
+  .stagebox{position:relative;aspect-ratio:1/1;border:1px solid var(--line);overflow:hidden;background:#ffffff}
   .stagebox iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
   /* Idle = this comparison has not been asked for yet, so its iframe has no src and no viewer,
      WebGL context or decoder exists for it. The panel is a plain empty box until then. */
-  .stagebox.idle{background:repeating-linear-gradient(45deg,#fbfcfe,#fbfcfe 10px,#f5f7fa 10px,#f5f7fa 20px)}
+  .stagebox.idle{background:var(--bg)}
   .stagebox.idle iframe{display:none}
   .idlemsg{display:none}
-  .stagebox.idle .idlemsg{display:block;position:absolute;inset:0;margin:0;
-    display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted)}
-  .transport{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:14px 0 0;
-             padding:10px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
-  .tbtn{font:inherit;font-size:12.5px;font-weight:600;padding:5px 13px;border:1px solid var(--line);
-        border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer;
-        transition:color .16s,border-color .16s,background-color .16s}
-  .tbtn:hover:not(:disabled){color:var(--accent);border-color:var(--accent)}
-  .tbtn:disabled{opacity:.45;cursor:default}
-  /* Load is the primary action, so it is a filled variant of .tbtn. It MUST come after the .tbtn
-     rules: `.tload:hover:not(:disabled)` and `.tbtn:hover:not(:disabled)` have identical
-     specificity (0,3,0), so source order alone decides. Declared earlier, the base rule won and
-     repainted the label to var(--accent) — blue text on the dark blue fill, effectively invisible. */
-  .tload,.tload:hover:not(:disabled){color:#fff}
-  .tload{background:var(--accent);border-color:var(--accent)}
-  .tload:hover:not(:disabled){background:#17498f;border-color:#17498f}
-  .tload:disabled{opacity:.55}
-  #abScrub,#amScrub,#ptScrub,#fdScrub{flex:1 1 170px;min-width:110px;accent-color:var(--accent)}
-  /* The example picker. Same box as a .tbtn so the row reads as one set of controls; the label sits
-     outside the <select> rather than inside it as a placeholder option, which would be selectable. */
-  /* max-width + min-width:0 let the picker shrink to the row: a <select> sizes to its longest
+  .stagebox.idle .idlemsg{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;
+    font-size:.66rem;font-weight:600;letter-spacing:.17em;text-transform:uppercase;color:var(--muted)}
+
+  .transport{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
+  #abScrub,#amScrub,#ptScrub,#fdScrub{flex:1 1 260px;min-width:110px}
+  /* The example picker. max-width + min-width:0 let it shrink to the row: a <select> sizes to its longest
      option, which ran 53px past a 390px phone and gave the whole page a horizontal scrollbar. */
-  .tsel{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);max-width:100%;min-width:0}
-  .tsel select{min-width:0;max-width:100%;text-overflow:ellipsis;
-               font:inherit;font-size:12.5px;font-weight:600;padding:5px 9px;border:1px solid var(--line);
-               border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer;
-               transition:color .16s,border-color .16s}
-  .tsel select:hover{color:var(--accent);border-color:var(--accent)}
-  /* Frame steppers. Narrower than a .tbtn because they carry one glyph, and monospaced so the two
-     arrows sit on the same optical baseline as the frame readout beside them. */
-  .tstep{padding:5px 9px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-  .tnum{font:12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted);white-space:nowrap}
-  .tchk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer}
-  .tchk input{accent-color:var(--accent)}
+  .tsel{display:inline-flex;align-items:center;gap:10px;font-size:.8rem;color:var(--muted);max-width:100%;min-width:0}
+  .tsel select{min-width:0;text-overflow:ellipsis}
+  .tstep{padding-inline:.9em}
+  .tnum{font:12px/1 var(--mono);color:var(--muted);white-space:nowrap}
+  .tchk{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted);cursor:pointer}
+  .tchk input{margin:0}
   /* View options. One row per feature: the toggle owns the row, its sliders sit to the right and
      dim when it is off, so the dependency is visible without disabling (and greying out) them. */
-  .viewopts{margin:10px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
-  /* Call to action for the panel below it. Sits inside the box, and carries the same bottom rule
-     the rows use to separate themselves, so it reads as this panel's caption rather than as a
-     stray paragraph between the transport and the controls. */
-  .vlead{margin:0 0 9px;padding:0 0 9px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+  .viewopts{border-bottom:1px solid var(--line)}
+  .vlead{margin:0 0 12px;font-size:.8rem;color:var(--muted)}
   .vlead em{font-style:normal;font-weight:600;color:var(--ink)}
-  .vrow{display:flex;flex-wrap:wrap;align-items:center;gap:7px 16px}
-  .vrow+.vrow{margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
+  .vrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px var(--gut);padding:11px 0;border-top:1px solid var(--line)}
   .vrow .tchk{min-width:9.5em;color:var(--ink);font-weight:500}
-  .vslide{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted)}
-  .vslide input[type=range]{width:104px;accent-color:var(--accent)}
-  .vslide output{font:12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-width:3.4em;text-align:right}
+  .vslide{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;color:var(--muted)}
+  .vslide input[type=range]{width:104px}
+  .vslide output{font-size:12px;line-height:1;min-width:3.4em;text-align:right}
   .vrow.off .vslide{opacity:.42}
-  /* Per-example controls. In a card whose picker can switch RENDERER (the trajectory one),
-     applyScene() hides the controls belonging to the other example by setting `hidden`. That has
-     to be said here as well as in the script: .vrow and .tchk both set `display`, and an author
-     class selector outranks the UA stylesheet's [hidden]{display:none} — so the attribute on its
-     own would leave the row on screen with only the JS believing it was gone. Scoped to
-     [data-only], which is exactly the set of elements applyScene touches.
-     The second rule is the knock-on: a hidden row is still a sibling for `+`, so the visible one
-     after it would otherwise draw a separator with nothing above it. */
+  /* applyScene() hides the controls belonging to the other example by setting `hidden`. .vrow and .tchk
+     both set `display`, which outranks the UA's [hidden]{display:none}, so it has to be said here too. */
   [data-only][hidden]{display:none}
-  .vrow[hidden]+.vrow{margin-top:0;padding-top:0;border-top:0}
-  .hint{margin:9px 0 0;font-size:12.5px;color:var(--muted)}
-  .hint em{font-style:normal;font-weight:600;color:var(--ink)}
-  .citebox{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:0 0 16px;overflow:hidden}
-  .citehd{display:flex;align-items:center;justify-content:space-between;gap:12px;
-          padding:10px 14px;border-bottom:1px solid var(--line);font-size:11.5px;font-weight:600;
-          letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-  .copybtn{font:inherit;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
-           padding:4px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);
-           color:var(--muted);cursor:pointer;transition:color .16s,border-color .16s}
-  .copybtn:hover{color:var(--accent);border-color:var(--accent)}
-  pre{margin:0;padding:14px;overflow-x:auto;font:12.5px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-      color:var(--ink);white-space:pre-wrap;word-break:break-word}
-  .paper{font-size:14px;color:var(--muted);margin:0 0 18px;line-height:1.7}
-  /* Dataset attribution. Same content and wording as the SMV viewer's Datasets block, in this
-     page's cool palette and card chrome — only the two datasets actually used here. */
-  .ack{margin:0 0 12px;font-size:13.5px;color:var(--muted);max-width:78ch}
-  .datacard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-  .ref{margin:0;font-size:12.5px;line-height:1.7;color:var(--muted)}
-  .ref strong{color:var(--ink);font-weight:600}
-  .ref+.ref{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-  footer{border-top:1px solid var(--line);margin-top:20px;padding:26px 0 48px;color:var(--muted);font-size:13px}
-
-  /* Contents. Same pill as the .back button in the header, so the two read as one family of
-     navigation affordances rather than two inventions. Wraps rather than scrolls: four entries fit
-     on one line on a laptop and stack cleanly on a phone, and a horizontally scrolling strip hides
-     exactly the entries a visitor is looking for. The number is the only accent, which keeps one
-     focal point per pill (the same rule the landing page's cards follow). */
-  .toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
-  .toc a{display:inline-flex;align-items:baseline;gap:7px;padding:6px 13px;border-radius:999px;
-         border:1px solid var(--line);background:var(--surface);color:var(--muted);
-         font-size:12.5px;line-height:1.35;text-decoration:none;
-         transition:color .16s,border-color .16s,background-color .16s}
-  .toc a:hover,.toc a:focus-visible{color:var(--ink);border-color:var(--accent);text-decoration:none}
-  .toc a b{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums}
-  /* The anchor lands the card's top edge a little below the viewport edge instead of flush against
-     it, so the heading does not read as cropped. */
-  .subcard{scroll-margin-top:16px}
 
   /* Back to top. Revealed only once the masthead has scrolled away (see the classic script at the
-     foot of the body) so it is absent on the first screen, where it would be noise. Fixed, and
-     above the panels: the iframes are in the flow, so a fixed element paints over them.
-     `hidden` is not used here because the element has a `display` of its own; the class is. */
-  .totop{position:fixed;right:clamp(14px,3vw,28px);bottom:clamp(14px,3vw,28px);z-index:20;
-         display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;
-         border:1px solid var(--line);background:rgba(255,255,255,.92);backdrop-filter:blur(4px);
-         box-shadow:0 2px 12px -4px var(--shadow);color:var(--muted);font-size:12.5px;
-         text-decoration:none;opacity:0;visibility:hidden;transform:translateY(6px);
+     foot of the body) so it is absent on the first screen, where it would be noise. */
+  .totop{position:fixed;right:clamp(14px,3vw,28px);bottom:clamp(14px,3vw,28px);z-index:20;background:var(--surface);
+         opacity:0;visibility:hidden;transform:translateY(6px);
          transition:opacity .2s,transform .2s,visibility .2s,color .16s,border-color .16s}
+  .totop:hover{text-decoration:none}
   .totop.on{opacity:1;visibility:visible;transform:none}
-  .totop:hover,.totop:focus-visible{color:var(--accent);border-color:var(--accent);text-decoration:none}
-  /* Smooth only for in-page jumps, and only where motion is welcome (see the reduced-motion block).
-     Without it a catalogue click teleports and it is easy to lose which card you landed on. */
-  html{scroll-behavior:smooth}
 
+  @media(max-width:600px){.toc{grid-template-columns:minmax(0,1fr)}}
   @media(prefers-reduced-motion:reduce){
-    .back,.back .barrow,.byline .authors a,.tbtn,.toc a,.totop{transition:none}
-    .back:hover .barrow{transform:none}
     /* still revealed, just not animated in, and the jump is instant */
-    .totop{transform:none}
+    .totop{transition:none;transform:none}
     html{scroll-behavior:auto}
   }
 </style>
 </head>
 <body>
 <header id="top">
-  <div class="inner">
+  <div class="wrap grid">
     <a class="back" href="../../"><span class="barrow" aria-hidden="true">←</span> Mingyang Song</a>
+    <span class="pnum" aria-hidden="true">02</span>
     <h1>Spline Deformation Field</h1>
     <p class="subtitle">Revisiting classic splines, blended with modern coordinate neural networks.</p>
     <div class="byline">
@@ -243,7 +118,7 @@
   </div>
 </header>
 
-<main class="inner">
+<main class="wrap">
   <section>
     <h2>Playground</h2>
     <!-- Four cards, each a few screens tall once loaded, so the page is long before anything is
@@ -257,12 +132,16 @@
       <a href="#fdCard"><b>4</b> What the model actually stores</a>
     </nav>
 
-    <article class="subcard" id="abCard">
-      <div class="subhd">
-        <h3>Regularizers on a clean sequence</h3>
-        <p class="subtag">D-NeRF <em>bouncingballs</em> · synthetic · 150 frames · 2.5 MB</p>
+    <article class="card wide pad" id="abCard">
+      <div class="chead">
+        <div>
+          <h3>Regularizers on a clean sequence</h3>
+          <p class="sub">D-NeRF <em>bouncingballs</em> · synthetic · 150 frames · 2.5 MB</p>
+        </div>
+        <div>
+          <p class="lede">The same sequence trained identically apart from the temporal regularizers on the spline deformation field. Both panels share one camera and one clock, so any difference on screen is a difference between the models.</p>
+        </div>
       </div>
-      <p class="lede">The same sequence trained identically apart from the temporal regularizers on the spline deformation field. Both panels share one camera and one clock, so any difference on screen is a difference between the models.</p>
 
     <div class="ab">
       <figure class="pane">
@@ -284,12 +163,12 @@
     </div>
 
     <div class="transport">
-      <button id="abLoad" class="tbtn tload">Load this comparison · 2.5 MB</button>
-      <button id="abClear" class="tbtn" hidden title="Unload this comparison. Discards its scenes, WebGL contexts and decoded motion, and cancels the load if one is still running">✕ clear</button>
-      <button id="abPlay" class="tbtn" disabled>▶ play</button>
+      <button id="abLoad" class="btn go">Load this comparison · 2.5 MB</button>
+      <button id="abClear" class="btn" hidden title="Unload this comparison. Discards its scenes, WebGL contexts and decoded motion, and cancels the load if one is still running">✕ clear</button>
+      <button id="abPlay" class="btn" disabled>▶ play</button>
       <input id="abScrub" type="range" min="0" max="0" value="0" aria-label="Timeline position" disabled>
       <span id="abFrame" class="tnum">not loaded</span>
-      <button id="abReset" class="tbtn">reset view</button>
+      <button id="abReset" class="btn">reset view</button>
     </div>
     <p id="abStatus" class="hint">Not loaded.</p>
     <div class="viewopts" id="abOpts" data-kind="splat">
@@ -310,13 +189,17 @@
     </div>
     </article>
 
-    <article class="subcard" id="amCard">
-      <div class="subhd">
-        <h3>Knot count as a regularizer</h3>
-        <p class="subtag">HyperNeRF <em>americano</em> · casual hand-held capture · 200 frames · 8.1 MB</p>
+    <article class="card wide pad" id="amCard">
+      <div class="chead">
+        <div>
+          <h3>Knot count as a regularizer</h3>
+          <p class="sub">HyperNeRF <em>americano</em> · casual hand-held capture · 200 frames · 8.1 MB</p>
+        </div>
+        <div>
+          <p class="lede">The unreliable case, where the input barely constrains the motion. Cutting the number of spline knots removes degrees of freedom from the trajectory, which stabilizes the reconstruction much as the loss terms do, at the cost of some high-frequency detail. The third panel shows what the full knot count does with no regularizers at all.</p>
+          <p class="lede">These three are rendered <em>square and wider than the capture camera</em>, which was a 536×960 portrait frame. You are seeing well outside the filmed frustum, floaters included.</p>
+        </div>
       </div>
-      <p class="lede">The unreliable case, where the input barely constrains the motion. Cutting the number of spline knots removes degrees of freedom from the trajectory, which stabilizes the reconstruction much as the loss terms do, at the cost of some high-frequency detail. The third panel shows what the full knot count does with no regularizers at all.</p>
-      <p class="lede">These three are rendered <em>square and wider than the capture camera</em>, which was a 536×960 portrait frame. You are seeing well outside the filmed frustum, floaters included.</p>
 
     <div class="ab ab3">
       <figure class="pane">
@@ -346,12 +229,12 @@
     </div>
 
     <div class="transport">
-      <button id="amLoad" class="tbtn tload">Load this comparison · 8.1 MB</button>
-      <button id="amClear" class="tbtn" hidden title="Unload this comparison. Discards its scenes, WebGL contexts and decoded motion, and cancels the load if one is still running">✕ clear</button>
-      <button id="amPlay" class="tbtn" disabled>▶ play</button>
+      <button id="amLoad" class="btn go">Load this comparison · 8.1 MB</button>
+      <button id="amClear" class="btn" hidden title="Unload this comparison. Discards its scenes, WebGL contexts and decoded motion, and cancels the load if one is still running">✕ clear</button>
+      <button id="amPlay" class="btn" disabled>▶ play</button>
       <input id="amScrub" type="range" min="0" max="0" value="0" aria-label="Timeline position" disabled>
       <span id="amFrame" class="tnum">not loaded</span>
-      <button id="amReset" class="tbtn">reset view</button>
+      <button id="amReset" class="btn">reset view</button>
       <label class="tchk" title="On-screen stick and up/down buttons for flying the camera, on the first panel. The panels share one camera, so the others follow."><input type="checkbox" id="amTouch"> Touch controls</label>
     </div>
     <p id="amStatus" class="hint">Not loaded.</p>
@@ -374,12 +257,16 @@
     </div>
     </article>
 
-    <article class="subcard" id="ptCard">
-      <div class="subhd">
-        <h3>The spline itself, between the supervised frames</h3>
-        <p class="subtag" id="ptTag">DeformingThings4D <em>astra · samba dancing</em> · 837 frames · 7,921 points · 5.0 MB for the whole sequence, 0.2 MB of it up front</p>
+    <article class="card wide pad" id="ptCard">
+      <div class="chead">
+        <div>
+          <h3>The spline itself, between the supervised frames</h3>
+          <p class="sub" id="ptTag">DeformingThings4D <em>astra · samba dancing</em> · 837 frames · 7,921 points · 5.0 MB for the whole sequence, 0.2 MB of it up front</p>
+        </div>
+        <div>
+          <p class="lede" id="ptLede">The two cards above render gaussians. This one drops the rasterizer entirely and fits the same spline deformation field straight to a mesh’s vertices, which is how the field’s temporal quality is measured. What ships is not a replay: it is the <em>fitted spline</em>, a per-point offset and tangent at each knot, and your browser evaluates the same cubic Hermite the field itself uses. The mesh is <em>decimated ≈4×</em>, from the sequence’s 31,515 vertices down to 7,921 to stay light.</p>
+        </div>
       </div>
-      <p class="lede" id="ptLede">The two cards above render gaussians. This one drops the rasterizer entirely and fits the same spline deformation field straight to a mesh’s vertices, which is how the field’s temporal quality is measured. What ships is not a replay: it is the <em>fitted spline</em>, a per-point offset and tangent at each knot, and your browser evaluates the same cubic Hermite the field itself uses. The mesh is <em>decimated ≈4×</em>, from the sequence’s 31,515 vertices down to 7,921 to stay light.</p>
 
     <div class="ab ab1">
       <figure class="pane">
@@ -399,15 +286,15 @@
           <option value="hook">D-NeRF hook · gaussians, 15 knots</option>
         </select>
       </label>
-      <button id="ptLoad" class="tbtn tload">Load this demo · 5.0 MB</button>
-      <button id="ptClear" class="tbtn" hidden title="Unload this demo. Discards the bundle, its WebGL context and every knot fetched so far">✕ clear</button>
-      <button id="ptPlay" class="tbtn" disabled>▶ play</button>
+      <button id="ptLoad" class="btn go">Load this demo · 5.0 MB</button>
+      <button id="ptClear" class="btn" hidden title="Unload this demo. Discards the bundle, its WebGL context and every knot fetched so far">✕ clear</button>
+      <button id="ptPlay" class="btn" disabled>▶ play</button>
       <label class="vslide" title="Playback rate, relative to the sequence's own 30 fps. Below 1.00× the spline is not repeating frames; it is evaluating poses that were never stored, which is exactly what a continuous trajectory buys you.">Speed <input id="ptSpeed" type="range" min="10" max="200" step="5" value="100"><output id="ptSpeedN">1.00×</output></label>
-      <button id="ptPrev" class="tbtn tstep" disabled title="Step back to the previous marked instant: a supervised frame on the mesh fit, a stored knot on the gaussian scene">⇤</button>
-      <button id="ptNext" class="tbtn tstep" disabled title="Step on to the next marked instant: a supervised frame on the mesh fit, a stored knot on the gaussian scene">⇥</button>
+      <button id="ptPrev" class="btn tstep" disabled title="Step back to the previous marked instant: a supervised frame on the mesh fit, a stored knot on the gaussian scene">⇤</button>
+      <button id="ptNext" class="btn tstep" disabled title="Step on to the next marked instant: a supervised frame on the mesh fit, a stored knot on the gaussian scene">⇥</button>
       <input id="ptScrub" type="range" min="0" max="0" step="any" value="0" aria-label="Timeline position" disabled>
       <span id="ptFrame" class="tnum">not loaded</span>
-      <button id="ptReset" class="tbtn">reset view</button>
+      <button id="ptReset" class="btn">reset view</button>
     </div>
     <p id="ptStatus" class="hint">Not loaded.</p>
 
@@ -426,12 +313,16 @@
     </div>
     </article>
 
-    <article class="subcard" id="fdCard">
-      <div class="subhd">
-        <h3>What the model actually stores</h3>
-        <p class="subtag" id="fdTag">D-NeRF <em>bouncingballs</em> · 14,534 canonical gaussians · three 128&times;128&times;32 tri-planes · 1,500 of them sampled at all 75 knots · 2.4 MB</p>
+    <article class="card wide pad" id="fdCard">
+      <div class="chead">
+        <div>
+          <h3>What the model actually stores</h3>
+          <p class="sub" id="fdTag">D-NeRF <em>bouncingballs</em> · 14,534 canonical gaussians · three 128&times;128&times;32 tri-planes · 1,500 of them sampled at all 75 knots · 2.4 MB</p>
+        </div>
+        <div>
+          <p class="lede">A plane at time <em>t</em> is <strong>base + &Sigma;<sub>r</sub> w<sub>r</sub>(t)&middot;res<sub>r</sub></strong>: one fixed plane plus <span id="fdRank">six more, scaled by six numbers</span>. Press play and watch what moves: the canonical cloud stays exactly where it is, and the sheets change. The plane axes are the world axes, and each sheet cell sits where the field samples it, which is why a sheet reads as the cloud’s shadow on that wall. Switch on <em>cast to the planes</em> to draw the lookup itself: the line from a gaussian’s centre to the foot of its perpendicular on each face is the address the field is read at, and the sheet colour where it lands is the value that comes back. <em>Hard ellipsoids</em> turns the soft splats into the points they actually are; shrink the radius to pull them apart. Beside it is the same field’s output: a sample of those gaussians pushed to the two knots the playhead sits between, the tangent each one leaves its knot with, and the arc the renderer evaluates in between.</p>
+        </div>
       </div>
-      <p class="lede">A plane at time <em>t</em> is <strong>base + &Sigma;<sub>r</sub> w<sub>r</sub>(t)&middot;res<sub>r</sub></strong>: one fixed plane plus <span id="fdRank">six more, scaled by six numbers</span>. Press play and watch what moves: the canonical cloud stays exactly where it is, and the sheets change. The plane axes are the world axes, and each sheet cell sits where the field samples it, which is why a sheet reads as the cloud’s shadow on that wall. Switch on <em>cast to the planes</em> to draw the lookup itself: the line from a gaussian’s centre to the foot of its perpendicular on each face is the address the field is read at, and the sheet colour where it lands is the value that comes back. <em>Hard ellipsoids</em> turns the soft splats into the points they actually are; shrink the radius to pull them apart. Beside it is the same field’s output: a sample of those gaussians pushed to the two knots the playhead sits between, the tangent each one leaves its knot with, and the arc the renderer evaluates in between.</p>
 
     <div class="ab">
       <figure class="pane">
@@ -459,13 +350,13 @@
           <option value="lego">D-NeRF lego · 7 knots, rank 1</option>
         </select>
       </label>
-      <button id="fdLoad" class="tbtn tload">Load this figure · 2.4 MB</button>
-      <button id="fdClear" class="tbtn" hidden title="Unload this figure. Discards the cloud, the tri-plane atlases, the knot bundle and both WebGL contexts">✕ clear</button>
-      <button id="fdPlay" class="tbtn" disabled>▶ play</button>
+      <button id="fdLoad" class="btn go">Load this figure · 2.4 MB</button>
+      <button id="fdClear" class="btn" hidden title="Unload this figure. Discards the cloud, the tri-plane atlases, the knot bundle and both WebGL contexts">✕ clear</button>
+      <button id="fdPlay" class="btn" disabled>▶ play</button>
       <label class="vslide" title="Playback rate, relative to the sequence's own 30 fps. The planes are affine in the six weights, so any rate evaluates them exactly; nothing is repeated or dropped.">Speed <input id="fdSpeed" type="range" min="10" max="200" step="5" value="100"><output id="fdSpeedN">1.00×</output></label>
       <input id="fdScrub" type="range" min="0" max="0" step="any" value="0" aria-label="Timeline position" disabled>
       <span id="fdFrame" class="tnum">not loaded</span>
-      <button id="fdReset" class="tbtn">reset view</button>
+      <button id="fdReset" class="btn">reset view</button>
     </div>
     <p id="fdStatus" class="hint">Not loaded.</p>
 
@@ -503,13 +394,13 @@
 
   <section>
     <h2>Citation</h2>
-    <p class="paper">📄 <a href="https://doi.org/10.1145/3721238.3730676" target="_blank" rel="noopener">Spline Deformation Field</a><br>SIGGRAPH Conference Papers ’25, Vancouver, BC, Canada · DOI <a href="https://doi.org/10.1145/3721238.3730676" target="_blank" rel="noopener">10.1145/3721238.3730676</a></p>
-    <div class="citebox">
-      <div class="citehd"><span>ACM Reference Format</span><button class="copybtn" data-target="citeAcm">Copy</button></div>
+    <p class="paper"><a href="https://doi.org/10.1145/3721238.3730676" target="_blank" rel="noopener">Spline Deformation Field</a><br>SIGGRAPH Conference Papers ’25, Vancouver, BC, Canada · DOI <a href="https://doi.org/10.1145/3721238.3730676" target="_blank" rel="noopener">10.1145/3721238.3730676</a></p>
+    <div class="card">
+      <div class="citehd"><span>ACM Reference Format</span><button class="btn copybtn" data-target="citeAcm">Copy</button></div>
       <pre id="citeAcm">Mingyang Song, Yang Zhang, Marko Mihajlovic, Siyu Tang, Markus Gross, and Tunç Ozan Aydın. 2025. Spline Deformation Field. In Special Interest Group on Computer Graphics and Interactive Techniques Conference Conference Papers (SIGGRAPH Conference Papers ’25), August 10–14, 2025, Vancouver, BC, Canada. ACM, New York, NY, USA, 10 pages. https://doi.org/10.1145/3721238.3730676</pre>
     </div>
-    <div class="citebox">
-      <div class="citehd"><span>BibTeX</span><button class="copybtn" data-target="citeBib">Copy</button></div>
+    <div class="card">
+      <div class="citehd"><span>BibTeX</span><button class="btn copybtn" data-target="citeBib">Copy</button></div>
       <pre id="citeBib">@inproceedings{song2025splinedeformationfield,
   author    = {Song, Mingyang and Zhang, Yang and Mihajlovic, Marko and Tang, Siyu and Gross, Markus and Ayd{\i}n, Tun\c{c} Ozan},
   title     = {Spline Deformation Field},
@@ -529,8 +420,8 @@
 
   <section>
     <h2>Datasets</h2>
-    <p class="ack">The sequences reconstructed above come from open-source dynamic-scene datasets, used here for research demonstration. Please cite the original authors:</p>
-    <div class="datacard">
+    <p class="lede">The sequences reconstructed above come from open-source dynamic-scene datasets, used here for research demonstration. Please cite the original authors:</p>
+    <div>
       <p class="ref"><strong><a href="https://www.albertpumarola.com/research/D-NeRF/index.html" target="_blank" rel="noopener">D-NeRF</a></strong>: synthetic dynamic scenes; <em>bouncingballs</em> above.<br>
       Albert Pumarola, Enric Corona, Gerard Pons-Moll, and Francesc Moreno-Noguer. 2021. D-NeRF: Neural Radiance Fields for Dynamic Scenes. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR).</p>
       <p class="ref"><strong><a href="https://hypernerf.github.io/" target="_blank" rel="noopener">HyperNeRF</a></strong>: casually captured real-world scenes; <em>americano</em> above.<br>
@@ -541,12 +432,12 @@
   </section>
 </main>
 
-<a class="totop" id="toTop" href="#top"><span aria-hidden="true">↑</span> Top</a>
+<a class="btn totop" id="toTop" href="#top"><span aria-hidden="true">↑</span> Top</a>
 
 <footer>
   <!-- The reserved-rights claim covers Mingyang's own text, figures and code only; the vendored
        decode path and the two datasets above keep their own licences, hence the second clause. -->
-  <div class="inner">&copy; 2026 Mingyang Song &middot; All rights reserved. Third-party code and datasets remain under their own licences.</div>
+  <div class="wrap grid"><div>&copy; 2026 Mingyang Song &middot; All rights reserved. Third-party code and datasets remain under their own licences.</div></div>
 </footer>
 
 <script>
@@ -585,7 +476,7 @@ setTimeout(function () {
     el.textContent = '✗ The viewer failed to start. A script did not load. ';
     if (i) return;                       // one Retry button is enough; it reloads the whole page
     var b = document.createElement('button');
-    b.className = 'tbtn'; b.textContent = 'Retry';
+    b.className = 'btn'; b.textContent = 'Retry';
     b.onclick = function () { location.reload(); };
     el.appendChild(b);
   });
