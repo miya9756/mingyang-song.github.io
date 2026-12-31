@@ -193,7 +193,8 @@ fails the build on root-absolute paths.
 - **GitHub link was removed** — source cannot be published. Don't re-add it.
 - **Blend is `n/a` on all shipped scenes** (`overlap_frames = 0`); an overlapped scene is
   planned, which will light it up on its own.
-- **Every page ends `© 2026 Mingyang Song · All rights reserved.`** — landing, SMV, SpDef,
+- **Every page ends `© 2026 Mingyang Song · All rights reserved.`** (Grain names Martín Rodríguez Muñoz
+  too, as the pgnm repo does) — landing, SMV, SpDef,
   Grain and TempFormer, using each page's own `footer{…}` rule. Nothing on this site is offered
   under an open licence, and a public repo that says nothing is routinely read as an invitation;
   `/LICENSE` at the repo root carries the scope. **The claim covers Mingyang's own text, artwork
