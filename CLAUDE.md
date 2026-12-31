@@ -1880,13 +1880,15 @@ supervised one: both are "×4" and they are different axes.
 ## `projects/grain/` — PGNM, the noise playground (restored 2026-10-29)
 
 Results page for *Parametric Gaussian Noise Mixer (PGNM): Unified Synthesis of Camera Noise and Film
-Grain* (Mingyang's sole-author technical report, ETH Zürich, October 2026). Code, presets and report
+Grain* (technical report, ETH Zürich, October 2026, by Mingyang Song and **Martín Rodríguez Muñoz, equal
+contribution**; Martín was added on 2026-10-31, and the byline and both citations follow the pgnm README and
+PDF). Code, presets and report
 are public at <https://github.com/miya9756/pgnm> (CC BY-NC-ND 4.0), and its in-browser studio is
 published from that repo to <https://miya9756.github.io/pgnm/> by its own workflow — **the studio is
 not in this repo**; this page links to it.
 
 **The paper is on arXiv: [2610.39868](https://arxiv.org/abs/2610.39868) [cs.CV]**, v1 submitted
-2026-10-29, same title, sole author, comments *Technical report. 49 pages: 9-page main paper and
+2026-10-29, same title, comments *Technical report. 49 pages: 9-page main paper and
 40-page supplementary material*. The page's paper button, its *Citation* block and the landing band's
 tag all point there now; the BibTeX is `@misc{song2026pgnm,…}` with arXiv's own fields (`eprint`,
 `archivePrefix`, `primaryClass = cs.CV`), and the pgnm README carries the same entry — keep the two
