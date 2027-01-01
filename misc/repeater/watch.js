@@ -492,7 +492,7 @@ const audio = () => {
 };
 const lat = () => ctx ? (ctx.outputLatency || ctx.baseLatency || 0) : 0;
 const now = (late = 0) => { if (!playing) return off; const x = Math.max(0, ctx.currentTime - t0 - late); return song.loop ? x % song.dur : Math.min(x, song.dur); };      // a loop's clock runs on, its song time goes round
-const applyVol = () => { if (band) { band.master.gain.setTargetAtTime(.72 * ($('vol').value / 80) ** 1.6, ctx.currentTime, .02); for (const k in on) band.bus[k].gain.setTargetAtTime(on[k] ? 1 : 0, ctx.currentTime, .02); } };
+const applyVol = () => { if (band) { band.master.gain.setTargetAtTime(.72 * ($('vol').value / 80) ** 1.6, ctx.currentTime, .02); for (const k in on) for (const g of [band.bus[k], lanes[k]]) g?.gain.setTargetAtTime(on[k] ? 1 : 0, ctx.currentTime, .02); } };
 const barOf = p => { while (p < ENS.P0) p += 12; while (p >= ENS.P0 + ENS.bars.length) p -= 12; return ENS.bars[p - ENS.P0]; };
 function prep() { const N = song.notes, has = new Set(N.filter(n => !n.silent).map(n => n.inst)); for (const b of ENS.bars) b.times = N.filter(n => n.inst === 'mallets' && barOf(n.p) === b); ENS.want = EXTRA.some(k => has.has(k)) ? 1 : 0; fold(!ENS.want && (innerWidth / innerHeight > 1.5 || innerWidth / innerHeight < .72)); showParts(Object.keys(on).filter(k => has.has(k) || !(song.full || EXTRA.includes(k) || k === 'vocals' && N.some(n => n.silent)))); fit(); for (const k of DRUMS) kit[k].times = []; for (const n of N) if (n.inst === 'drums') kit[n.p].times.push(n); $('title').textContent = song.title; $('sub').textContent = song.sub; $('len').textContent = fmt(song.dur); VOX.list = N.filter(n => n.inst === 'vocals'); if (song.loop) { const on = a => a.push(...a.filter(n => n.t < 5).map(n => ({ ...n, t: n.t + song.dur }))); on(VOX.list); linkVocals(VOX.list); for (const b of ENS.bars) on(b.times); } /* the next round is already on its way in */ song.lo = Math.min(...VOX.list.map(n => n.p), 60); song.hi = Math.max(...VOX.list.map(n => n.p), song.lo + 12); if (VOX.list.length) { song.lo = Math.min(...VOX.list.map(n => n.p)); song.hi = Math.max(song.lo + 7, song.hi); } assignFrets(N); drawTrack(song.dur); reset(0); }
 const fmt = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
@@ -610,13 +610,30 @@ async function unpack(f) {
 // One mixed song. It starts playing at once from a quick listen; the crew of workers splits it behind the scenes, and the finished parts take over mid-song.
 let splitter, busy = false, jobId = 0;
 const stopSplit = () => { splitMix.calm?.(); jobId++; if (busy) { splitter?.terminate(); splitter = null; } busy = false; $('job').hidden = true; };
-const splitMix = async () => { throw Error('not part of this build'); };      // see CLAUDE.md, `misc/repeater/`
+// Six parts on this computer's own graphics card. Only tools/repeater_local.mjs turns it on; the published page never loads the worker or a model. See CLAUDE.md, `misc/repeater/`.
+const SPLIT = window.REPEATER?.split ? window.REPEATER : null; let restTimer = 0;
+async function splitMix(buffer) {
+  clearTimeout(restTimer); const n = Math.ceil(buffer.duration * 44100), off = new OfflineAudioContext(2, n, 44100), src = off.createBufferSource(); src.buffer = buffer; src.connect(off.destination); src.start(); const id = jobId, pcm = await off.startRendering(); if (id !== jobId) throw Error('stopped'); const L = pcm.getChannelData(0).slice(), R = pcm.getChannelData(1).slice();
+  splitter ||= new Worker(new URL('./split6-worker.js', import.meta.url), { type: 'module' }); const w = splitter, say = { split: 'Splitting into six parts', notes: 'Finding the notes' }; let t0 = 0, quiet = 0, seen = performance.now(), where = 'starting'; $('job').hidden = false; $('jskip').hidden = false; $('jbar').style.width = '0'; $('jtext').textContent = 'Getting ready';
+  return new Promise((ok, no) => {
+    const fail = text => { clearInterval(dog); if (splitter === w) splitter = null; w.terminate(); no(Error(text)); };
+    // a watchdog: three silent minutes mean it is stuck. Time asleep does not count.
+    const dog = setInterval(() => { const q = performance.now(); if (q - seen < 15000) quiet += q - seen; seen = q; if (quiet > 180000) fail(`no progress for 3 minutes (${where})`); }, 5000); splitMix.calm = () => clearInterval(dog);
+    w.onerror = e => { e.preventDefault(); fail(e.message || 'the splitter did not start'); };
+    w.onmessage = ({ data: d }) => { quiet = 0; if (d.error) fail(d.error); else if (d.result) { clearInterval(dog); restTimer = setTimeout(() => { if (splitter === w && !busy) { w.terminate(); splitter = null; } }, 180000); ok(d.result); }      // three idle minutes give the graphics memory back
+      else if (d.load !== undefined) { $('jbar').style.width = d.load * 100 + '%'; $('jtext').textContent = `Loading the model, ${Math.round(d.load * d.mb)} of ${Math.round(d.mb)} MB`; } else if (d.warm) $('jtext').textContent = 'Warming up the graphics card'; else { where = say[d.stage]; t0 ||= performance.now(); const s = (performance.now() - t0) / 1000, left = d.p > .05 ? s / d.p * (1 - d.p) : 0; $('jbar').style.width = d.p * 100 + '%'; $('jtext').textContent = where + (left > 2 ? `, about ${left < 90 ? Math.ceil(left / 5) * 5 + ' s' : Math.round(left / 60) + ' min'}` : ''); } };
+    w.postMessage({ song: { L, R, models: new URL(SPLIT.models, location.href).href } }, [L.buffer, R.buffer]);
+  });
+}
+if (SPLIT) { const h = [...document.querySelectorAll('#help h3')].find(q => q.textContent === 'Your own song'); if (h) h.nextElementSibling.textContent = 'Open an mp3, flac, MP4 or similar. It plays at once from a quick listen. Meanwhile your graphics card separates vocals, drums, bass, guitar, piano and the rest, finds the notes in each, and the full version takes over mid-song. Each part can then be muted.'; }
 // Swap song data under the playhead: new sources start on the same sample the old ones fade out
 function adopt(next, sound = true) {
   if (!playing || !sound) { const at = off, was = playing; song = next; if (!was) { prep(); off = at; reset(at); } else { prep(); reset(now()); } return; }
   const T = ctx.currentTime + .15, old = sources; song = next; prep(); reset(now()); sources = []; playTracks(T, T - t0); for (const s of old) { s.fade.gain.setValueAtTime(1, T); s.fade.gain.linearRampToValueAtTime(0, T + .03); s.stop(T + .04); }
 }
-function playTracks(T, from) { for (const tr of song.tracks) { if (from >= tr.buffer.duration) continue; const s = ctx.createBufferSource(), g = s.fade = ctx.createGain(); s.buffer = tr.buffer; g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(1, T + .03); s.connect(g); g.connect(band.bus[tr.role in on ? tr.role : 'other']); s.start(T, from); sources.push(s); } }
+// Recordings go straight to the output: the instruments' own channels add a hall, a place and a level that are already in the recording
+const lanes = {}, lane = k => { if (!(k in on)) return band.bus.other; if (!lanes[k]) { lanes[k] = ctx.createGain(); lanes[k].gain.value = on[k] ? 1 : 0; lanes[k].connect(band.bus.other); } return lanes[k]; };
+function playTracks(T, from) { for (const tr of song.tracks) { if (from >= tr.buffer.duration) continue; const s = ctx.createBufferSource(), g = s.fade = ctx.createGain(); s.buffer = tr.buffer; g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(1, T + .03); s.connect(g); g.connect(lane(tr.role)); s.start(T, from); sources.push(s); } }
 // Finished transcriptions are remembered (notes only, a few hundred kB each), so the same file is ready at once next time
 const shelf = () => new Promise((ok, no) => { const q = indexedDB.open('repeater', 1); q.onupgradeneeded = () => q.result.createObjectStore('songs'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
 const songKey = b => { const x = b.getChannelData(0); let h = 2166136261; for (let i = 0; i < x.length; i += Math.max(1, x.length / 20000 | 0)) h = Math.imul(h ^ (x[i] * 32767 | 0), 16777619); return `4:${x.length}:${h >>> 0}`; };
@@ -626,13 +643,14 @@ const heardAs = q => { const names = []; for (const n of q.names) if (!names.som
 const plain = N => N.map(({ inst, t, d, p, v }) => ({ inst, t, d, p, v }));
 async function playMix(buffer, title) {
   const id = ++jobId, key = songKey(buffer), known = await recall(key), base = { title, dur: buffer.duration, tracks: [{ role: 'mix', buffer }] }, full = q => { const notes = plain(q.notes).sort((a, b) => a.t - b.t); linkVocals(notes); return { ...base, notes, sub: heardAs(q), bpm: q.bpm, beats: q.beats }; };
+  const why = !SPLIT ? '' : !(isGPU || params.has('ep')) ? 'this browser is not using a WebGPU graphics card' : buffer.duration < 6 ? 'it is shorter than 6 seconds' : buffer.duration > 780 ? 'it is longer than 13 minutes' : '';
   song = known ? full(known) : { ...base, notes: [], sub: 'First listen…', bpm: 120 }; off = 0; prep(); loading = false; start(); let done = !!known;
-  if (!known) analyse(buffer, 'mix').then(notes => { if (id !== jobId || done) return; notes.sort((a, b) => a.t - b.t); adopt({ ...base, notes, sub: 'Rough version for now', bpm: tempoOf(notes) }, false); }).catch(() => { });
-  if (window.REPEATER?.split === false || !(isGPU || params.has('ep')) || buffer.duration < 6 || buffer.duration > 780) { if (!known) song.sub = 'Full mix · rough transcription'; return; }
+  if (!known) analyse(buffer, 'mix').then(notes => { if (id !== jobId || done) return; notes.sort((a, b) => a.t - b.t); adopt({ ...base, notes, sub: SPLIT && !why ? 'Rough version for now' : 'Full mix · rough transcription', bpm: tempoOf(notes) }, false); }).catch(() => { });
+  if (!SPLIT || why) { if (why) msg(`Not split into parts: ${why}. This is the rough version.`); return; }
   busy = true;
   try {
-    const o = await splitMix(buffer); if (id !== jobId) return; done = true; const next = full(o); next.tracks = Object.entries(o.stems).map(([k, ch]) => { const b = ctx.createBuffer(ch.length, ch[0].length, 44100); ch.forEach((x, c) => b.copyToChannel(x, c)); return { role: k === 'lead' ? o.leadInst : k, buffer: b }; });
-    adopt(next); remember(key, { notes: plain(o.notes), names: o.names, bpm: o.bpm, beats: o.beats }); window.__took = o.took; $('jtext').textContent = `Ready in ${Math.round(o.took)} s${o.f16 ? '' : ' (full precision)'}`; $('jbar').style.width = '100%'; $('jskip').hidden = true; setTimeout(() => { if (id === jobId) $('job').hidden = true; $('jskip').hidden = false; }, 4000);
+    const o = await splitMix(buffer); if (id !== jobId) return; done = true; const next = full(o); next.tracks = Object.keys(o.stems).map(k => { const ch = o.stems[k], b = ctx.createBuffer(ch.length, ch[0].length, 44100); ch.forEach((x, c) => b.copyToChannel(x, c)); delete o.stems[k]; return { role: k === 'other' ? o.leadInst || k : k, buffer: b }; });
+    adopt(next); remember(key, { notes: plain(o.notes), names: o.names, bpm: o.bpm, beats: o.beats }); window.__took = o.took; $('jtext').textContent = `Ready in ${Math.round(o.took)} s${o.bits === 16 ? '' : ' (full precision)'}`; $('jbar').style.width = '100%'; $('jskip').hidden = true; setTimeout(() => { if (id === jobId) $('job').hidden = true; $('jskip').hidden = false; }, 4000);
   } catch (e) { if (id === jobId) { $('job').hidden = true; msg(known ? '' : `Could not split this one (${e.message}), so this is the rough version.`); } } finally { if (id === jobId) busy = false; }
 }
 async function load(files) {

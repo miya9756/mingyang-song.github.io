@@ -812,9 +812,21 @@ Instruments on concentric rings, struck in time with the song. Written by Claude
   origin**, since decoders add different delays. Do not trim the files. Licences are in `LICENSE`.
 - **three.js is the Painted Room's vendored copy** (`../museum/room/vendor/`), named in both `watch.js` and `bloom.js`.
   The two specifiers must stay identical, or the page holds two copies of three.js.
-- **`window.REPEATER={split:false}` in the page is deliberate.** Another build of the player separates a recording
-  into parts with about 200 MB of models; the licence of those weights is not settled, so they are not in this repo.
-  An audio file opened here gets the rough transcription.
+- **`window.REPEATER={split:false}` in the page is deliberate: the published page never splits a song.** The licence of every
+  usable set of weights is unsettled, so none is in this repo. An audio file opened there gets the rough transcription.
+- **The local build splits a song into six parts** (vocals, drums, bass, guitar, piano, other) with BS-RoFormer-SW on WebGPU:
+  `node tools/repeater_local.mjs --models <dir> --open` serves the repo on 127.0.0.1 and switches `split` on in the page it
+  sends. `split6.js` is the arithmetic and logic (tests: `node --test tools/repeater_split_test.mjs`), `split6-worker.js`
+  the GPU worker and its five CPU helpers.
+  - The model folder holds `bs6_16.onnx`, `bs6_32.onnx`, `notes.onnx` (Basic Pitch), `tags.onnx` (CED-small, int8),
+    `ort.mjs` (onnxruntime-web's `ort.webgpu.bundle.min.mjs`) and `ort.wasm` (its `asyncify` build, same version).
+  - **The public ONNX export is not used as it comes.** Its attention is written as `Einsum`, which the WebGPU backend runs
+    one number at a time; as `Transpose` + `MatMul` the same graph is 2.4 times faster (1.62 s to 0.68 s for 4 s of music on
+    an RTX 3070 Ti Laptop, 0.50 s in half precision).
+  - **In the half-precision file the normalisations (`ReduceL2`, `Clip`, `Expand`, `Div`) must stay in full precision.**
+    Otherwise real music gives NaN while the exporter's quiet reference input still passes.
+  - "other" is the song minus the five named parts, so the six always add up to it.
+- Recordings and parts play through `lane()`, not the instruments' own channels, which would add a hall, a pan and a level.
 - `?test` exposes `window.__w`; `&lite` makes the scene cheap enough for a software GPU.
 - `assets/repeater_card.jpg` is a still from the page.
 
