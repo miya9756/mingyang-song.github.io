@@ -643,7 +643,7 @@ const heardAs = q => { const names = []; for (const n of q.names) if (!names.som
 const plain = N => N.map(({ inst, t, d, p, v }) => ({ inst, t, d, p, v }));
 async function playMix(buffer, title) {
   const id = ++jobId, key = songKey(buffer), known = await recall(key), base = { title, dur: buffer.duration, tracks: [{ role: 'mix', buffer }] }, full = q => { const notes = plain(q.notes).sort((a, b) => a.t - b.t); linkVocals(notes); return { ...base, notes, sub: heardAs(q), bpm: q.bpm, beats: q.beats }; };
-  const why = !SPLIT ? '' : !(isGPU || params.has('ep')) ? 'this browser is not using a WebGPU graphics card' : buffer.duration < 6 ? 'it is shorter than 6 seconds' : buffer.duration > 780 ? 'it is longer than 13 minutes' : '';
+  let why = !SPLIT ? '' : !(isGPU || params.has('ep')) ? 'this browser is not using a WebGPU graphics card' : buffer.duration < 6 ? 'it is shorter than 6 seconds' : buffer.duration > 780 ? 'it is longer than 13 minutes' : '';
   song = known ? full(known) : { ...base, notes: [], sub: 'First listen…', bpm: 120 }; off = 0; prep(); loading = false; start(); let done = !!known;
   if (!known) analyse(buffer, 'mix').then(notes => { if (id !== jobId || done) return; notes.sort((a, b) => a.t - b.t); adopt({ ...base, notes, sub: SPLIT && !why ? 'Rough version for now' : 'Full mix · rough transcription', bpm: tempoOf(notes) }, false); }).catch(() => { });
   if (!SPLIT || why) { if (why) msg(`Not split into parts: ${why}. This is the rough version.`); return; }
@@ -651,7 +651,7 @@ async function playMix(buffer, title) {
   try {
     const o = await splitMix(buffer); if (id !== jobId) return; done = true; const next = full(o); next.tracks = Object.keys(o.stems).map(k => { const ch = o.stems[k], b = ctx.createBuffer(ch.length, ch[0].length, 44100); ch.forEach((x, c) => b.copyToChannel(x, c)); delete o.stems[k]; return { role: k === 'other' ? o.leadInst || k : k, buffer: b }; });
     adopt(next); remember(key, { notes: plain(o.notes), names: o.names, bpm: o.bpm, beats: o.beats }); window.__took = o.took; $('jtext').textContent = `Ready in ${Math.round(o.took)} s${o.bits === 16 ? '' : ' (full precision)'}`; $('jbar').style.width = '100%'; $('jskip').hidden = true; setTimeout(() => { if (id === jobId) $('job').hidden = true; $('jskip').hidden = false; }, 4000);
-  } catch (e) { if (id === jobId) { $('job').hidden = true; msg(known ? '' : `Could not split this one (${e.message}), so this is the rough version.`); } } finally { if (id === jobId) busy = false; }
+  } catch (e) { if (id === jobId) { why = 'failed'; if (!known) $('sub').textContent = song.sub = 'Full mix · rough transcription'; $('job').hidden = true; msg(known ? '' : `Could not split this one (${e.message}), so this is the rough version.`); } } finally { if (id === jobId) busy = false; }
 }
 async function load(files) {
   if (!files.length || loading) return; stopSplit(); if (playing) pause(true); loading = true; let meta; const base = f => f.name.replace(/\.[^.]+$/, '');
