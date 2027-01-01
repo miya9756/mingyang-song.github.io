@@ -64,29 +64,29 @@ const wall = (r, y0, y1, w, m, bev = .05, p = scene) => add(lathe([[r - w, y0], 
 /* ───────── pulses: engraved light that travels outward from the arbor ───────── */
 const PULSE = 6, pulseR = uniformArray(Array(PULSE).fill(-9), 'float'), pulseA = uniformArray(Array.from({ length: PULSE }, () => new THREE.Vector3()), 'vec3'), pulses = Array.from({ length: PULSE }, () => ({ r: 99, a: 0, c: new THREE.Color() })); let pulseI = 0;
 const emitPulse = (c, a) => { const p = pulses[pulseI++ % PULSE]; p.r = 5; p.a = a; p.c.copy(c); };
-const engrave = Fn(() => {
+const engrave = Fn(([rest]) => {
   const r = length(positionWorld.xz), a = positionWorld.z.div(positionWorld.x.abs().add(.0001)).atan(), sum = vec3(0).toVar();
   Loop({ start: int(0), end: int(PULSE), type: 'int', condition: '<' }, ({ i }) => { const d = r.sub(pulseR.element(i)); sum.addAssign(pulseA.element(i).mul(exp(d.mul(d).mul(-.9)).add(exp(d.max(-8).mul(.55)).mul(d.lessThan(0).select(.22, 0))))); });
   const line = smoothstep(.40, .5, abs(fract(r.mul(1.6)).sub(.5))).mul(.7).add(smoothstep(.46, .5, abs(fract(a.mul(57.2958 / 1.5)).sub(.5))).mul(.55));
-  return sum.mul(line.add(.05));
+  return sum.mul(line.add(.05)).add(rest.mul(line));
 });
 
 /* ───────── ground and going train ───────── */
-const ground = Mp(0x241a48, 1, .3, { clearcoat: .5, clearcoatRoughness: .2 });
-{ const n = tex(2048, 2048, (c, w) => { c.fillStyle = '#808080'; c.fillRect(0, 0, w, w); c.lineWidth = 2; for (let k = 0; k < 48; k++) { c.strokeStyle = k % 2 ? '#a8a8a8' : '#5a5a5a'; c.beginPath(); for (let i = 0; i <= 160; i++) c.lineTo(i / 160 * w, (k + .5) / 48 * w + Math.sin(i / 160 * TAU * 4 + (k % 2) * PI) * w / 96); c.stroke(); } }, { raw: 1, rep: [16, 6] }); ground.bumpMap = n; ground.bumpScale = 1.6; ground.emissiveNode = engrave().mul(.8); }
-add(sector(5, 90, deg(60), deg(210), 200, 8), ground, scene, { at: [0, -3.4, 0], cast: false });
+const GLASS = uniform(.5), ground = Mp(0x241a48, 1, .3, { clearcoat: .5, clearcoatRoughness: .2, transparent: true });      // smoked glass over the lower train
+{ const n = tex(2048, 2048, (c, w) => { c.fillStyle = '#808080'; c.fillRect(0, 0, w, w); c.lineWidth = 2; for (let k = 0; k < 48; k++) { c.strokeStyle = k % 2 ? '#a8a8a8' : '#5a5a5a'; c.beginPath(); for (let i = 0; i <= 160; i++) c.lineTo(i / 160 * w, (k + .5) / 48 * w + Math.sin(i / 160 * TAU * 4 + (k % 2) * PI) * w / 96); c.stroke(); } }, { raw: 1, rep: [16, 6] }); ground.bumpMap = n; ground.bumpScale = 1.6; ground.opacityNode = GLASS; ground.emissiveNode = engrave(vec3(.016, .01, .036)).mul(1.5).div(GLASS); }
+const glass = add(sector(5, 90, deg(60), deg(210), 200, 8), ground, scene, { at: [0, -3.4, 0], cast: false }); glass.renderOrder = -1;
 // Involute spur gears: one module, 20 degree pressure angle, addendum m, dedendum 1.25 m, a little backlash
 const MOD = .5, PHI = deg(20), inv = x => Math.tan(x) - x, BACKLASH = .035;
-function toothFlank(n) {                                      // [radius, half tooth angle] from root to tip
+function toothFlank(n, cut = 9) {                                      // [radius, half tooth angle] from root to tip
   const rp = MOD * n / 2, rb = rp * Math.cos(PHI), ra = rp + MOD, rf = rp - 1.25 * MOD, half = q => PI / (2 * n) - BACKLASH / (2 * rp) + inv(PHI) - inv(Math.acos(Math.min(1, rb / q))), r0 = Math.max(rb, rf), out = [];
-  if (rf < rb) out.push([rf, half(rb) * 1.06]); for (let i = 0; i <= 9; i++) { const q = r0 + (ra - r0) * (i / 9) ** 1.4; out.push([q, half(q)]); } return out;
+  if (rf < rb) out.push([rf, half(rb) * 1.06]); for (let i = 0; i <= cut; i++) { const q = r0 + (ra - r0) * (i / cut) ** 1.4; out.push([q, half(q)]); } return out;
 }
-function gearOutline(n) { const f = toothFlank(n), P = []; for (let i = 0; i < n; i++) { const c = i / n * TAU; for (const [q, h] of f) P.push([q * Math.cos(c - h), q * Math.sin(c - h)]); for (const [q, h] of [...f].reverse()) P.push([q * Math.cos(c + h), q * Math.sin(c + h)]); } return P; }
+function gearOutline(n, cut) { const f = toothFlank(n, cut), P = []; for (let i = 0; i < n; i++) { const c = i / n * TAU; for (const [q, h] of f) P.push([q * Math.cos(c - h), q * Math.sin(c - h)]); for (const [q, h] of [...f].reverse()) P.push([q * Math.cos(c + h), q * Math.sin(c + h)]); } return P; }
 const gearShape = (n, h, o = {}) => {
-  const s = new THREE.Shape(gearOutline(n).map(p => new THREE.Vector2(...p))), r = MOD * n / 2;
+  const s = new THREE.Shape(gearOutline(n, o.cut).map(p => new THREE.Vector2(...p))), r = MOD * n / 2;
   if (o.hole) { const p = new THREE.Path(); p.absarc(0, 0, o.hole, 0, TAU, true); s.holes.push(p); }
   else { const S = o.spokes ?? 5, w = .55 / r, R1 = r * .84 - .95, R0 = r * .3; for (let i = 0; i < S; i++) { const a0 = i / S * TAU, a1 = (i + 1) / S * TAU, p = new THREE.Path(); p.absarc(0, 0, R1, a0 + w, a1 - w, false); p.absarc(0, 0, R0, a1 - w * 2.4, a0 + w * 2.4, true); p.closePath(); s.holes.push(p); } }
-  const g = new THREE.ExtrudeGeometry(s, { depth: h - .1, bevelSize: .085, bevelOffset: -.085, bevelThickness: .09, bevelSegments: 3, curveSegments: o.seg ?? 40 }); g.translate(0, 0, -.04); g.rotateX(-PI / 2); g.translate(0, .09, 0); return g;
+  const g = new THREE.ExtrudeGeometry(s, { depth: h - .1, bevelSize: .085, bevelOffset: -.085, bevelThickness: .09, bevelSegments: o.bevel ?? 3, curveSegments: o.seg ?? 40 }); g.translate(0, 0, -.04); g.rotateX(-PI / 2); g.translate(0, .09, 0); return g;
 };
 /* Face texture drawn per wheel: R height, G roughness, B colour depth. Real machining order: grain, engraving, wear. */
 function faceTexture(r, n, fin, seed) {
@@ -127,10 +127,51 @@ const turnTrain = a => { MAIN.a = MAIN.mesh.rotation.y = a; for (const w of trai
 turnTrain(0);
 { const s = [[35, 152.5], [32.4, 101.5], [43, 104], [41, 141]]; for (const [r, a] of s) { const [x, z] = pol(r, deg(a)); add(lathe([[0, .5], [.75, .5], [.9, .4], [.9, 0]], 48), steel, scene, { at: [x, -3.4, z] }); add(new THREE.BoxGeometry(1.7, .12, .2), obsidian, scene, { at: [x, -2.9, z] }).rotation.y = a; } }
 
+/* ───────── lower train: three storeys of wheels under the glass ───────── */
+// Each storey starts on the arbor of a wheel above it and turns with it; every other wheel meshes with its parent. Rows are [parent row or upper wheel, teeth, compass angle].
+// Wheels of one storey never touch unless they mesh, which was searched offline: move one and check its whole storey again.
+const DEEP = { list: [], seen: [], sets: {}, on: true };
+{
+  const H = 1.5, tones = [F0.gold, F0.copper, F0.bronze, [.50, .40, .62], F0.rose], up = { w1, w2, w3, w4, w5, w6, w7, w8 };
+  const storeys = [[.8, -4.55, [['w1', 14], ['w3', 22], ['w6', 14], ['w5', 14], ['w2', 22], ['w7', 14], [5, 22, 329.5], [2, 22, 59.2], [2, 36, 187.7], [0, 36, 166.9], [0, 22, 261.7], [10, 22, 219.6], [1, 36, 37.6], [3, 36, 142.3], [12, 14, 355.8], [13, 36, 202.8], [5, 36, 94.3]]],
+    [1, -7.3, [['w3', 14], ['w5', 14], ['w2', 36], [2, 60, 155.1], [0, 60, 355.3], [4, 14, 105], [2, 60, 255.5], [0, 36, 190.4], [1, 22, 143.5], [5, 60, 158], [1, 22, 232], [6, 22, 163.8], [11, 14, 105.3]]],
+    [1.5, -11, [['w1', 22], ['w6', 14], [0, 60, 332.4], [1, 22, 25.5], [0, 60, 222.6], [4, 36, 106.3], [0, 36, 102.2], [4, 22, 219.8]]]];
+  for (const [k, top, rows] of storeys) { const here = []; for (const [from, n, dir] of rows) { const r = MOD * k * n / 2, w = { n, k, r, top }; if (typeof from === 'string') { w.arbor = up[from]; w.x = w.arbor.x; w.z = w.arbor.z; } else { const p = w.parent = here[from], [dx, dz] = pol(p.r + r, deg(dir)); w.x = p.x + dx; w.z = p.z + dz; w.phi = Math.atan2(-dz, dx); } w.tone = tones[(DEEP.list.length * 3 + here.length) % 5]; here.push(w); DEEP.list.push(w); } }
+  // The pulse is a ring of light running outwards along the glass: lit from above by its nearest point, once per pulse
+  const ringLight = Fn(() => {
+    const R = length(positionWorld.xz), out = positionWorld.xz.div(R), h = positionWorld.y.negate().sub(3), V = normalize(cameraPosition.sub(positionWorld)), sum = vec3(0).toVar();
+    Loop({ start: int(0), end: int(PULSE), type: 'int', condition: '<' }, ({ i }) => { const d = pulseR.element(i).sub(R), L = vec3(out.x.mul(d), h, out.y.mul(d)), q = dot(L, L), l = L.div(sqrt(q)), spec = pow(max(dot(normalWorld, normalize(l.add(V))), 0), 14); sum.addAssign(pulseA.element(i).mul(spec.mul(5).add(max(dot(normalWorld, l), 0).mul(.7))).div(q.mul(.05).add(1))); });
+    return sum;
+  });
+  for (const n of [14, 22, 36, 60]) {
+    const list = DEEP.list.filter(w => w.n === n), r = MOD * n / 2, g = gearShape(n, H, { spokes: n > 40 ? 6 : 5, cut: 4, bevel: 1, seg: 14 }), m = new THREE.MeshPhysicalNodeMaterial({ metalness: 1, anisotropy: .8 });
+    const im = new THREE.InstancedMesh(g, m, list.length), tone = new Float32Array(list.length * 3), glow = im.glow = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3), 3).setUsage(THREE.DynamicDrawUsage); list.forEach((w, i) => { tone.set(w.tone, i * 3); w.im = im; w.i = i; });
+    g.setAttribute('tone', new THREE.InstancedBufferAttribute(tone, 3)); g.setAttribute('glow', glow);
+    const q = length(positionGeometry.xz), lines = turned(q), face = smoothstep(H * .8, H, positionGeometry.y), cut = [r * .3 - .3, r * .84 - .75, r - .85].map(x => float(1).sub(smoothstep(.03, .08, abs(q.sub(x))))).reduce((a, b) => a.add(b)).mul(face).min(1), far = varying(smoothstep(-4, -13, positionWorld.y)), c = varying(attribute('tone', 'vec3')).mul(mix(1, .62, far)).mul(smoothstep(-.2, H, positionGeometry.y).mul(.8).add(.2));
+    m.colorNode = c.mul(lines.mul(.04).add(.95)).mul(float(1).sub(cut.mul(.6))); m.roughnessNode = lines.mul(.04).add(.27).add(cut.mul(.2)); m.anisotropyNode = lay(.8, -1);
+    m.emissiveNode = c.mul(ringLight().add(varying(attribute('glow', 'vec3')).mul(float(1).sub(face).mul(.8).add(cut.mul(2.4)).add(.12))));
+    im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); DEEP.sets[n] = im;
+  }
+  const N = DEEP.list.length, cap = new THREE.InstancedMesh(lathe([[0, 1.0], [.45, 1.0], [.6, .86], [.64, .1], [.95, .04], [1.02, -.2]], 28), gold, N), gem = new THREE.InstancedMesh(new THREE.SphereGeometry(.36, 18, 10), ruby, N), q = new THREE.Object3D();
+  DEEP.list.forEach((w, i) => { const a = Math.min(1.5, w.r * .16); q.position.set(w.x, w.top - .1, w.z); q.scale.set(a, .55, a); q.updateMatrix(); cap.setMatrixAt(i, q.matrix); q.position.y = w.top + .42; q.scale.set(a, a * .6, a); q.updateMatrix(); gem.setMatrixAt(i, q.matrix); });
+  for (const x of [cap, gem]) { x.receiveShadow = true; x.frustumCulled = false; scene.add(x); } DEEP.extra = [cap, gem];
+}
+const D3 = new THREE.Object3D();
+function turnDeep(dt) {
+  if (!DEEP.on) return; const f = Math.exp(-dt * 2.6);
+  for (const w of DEEP.list) { w.a = w.arbor ? w.arbor.a : w.phi + PI + (w.parent.n * (w.phi - w.parent.a) - PI) / w.n; D3.position.set(w.x, w.top - 1.5 * w.k, w.z); D3.rotation.y = w.a; D3.scale.setScalar(w.k); D3.updateMatrix(); w.im.setMatrixAt(w.i, D3.matrix); }
+  for (const n in DEEP.sets) { const im = DEEP.sets[n], g = im.glow.array; for (let i = 0; i < g.length; i++) g[i] *= f; im.glow.needsUpdate = im.instanceMatrix.needsUpdate = true; }
+}
+// Every note warms one of the wheels in view, in its instrument's colour: the same note always finds the same wheel
+function warm(n) { const c = TINT[n.inst]; if (!c || !DEEP.on) return; const L = DEEP.seen, w = L[((n.p | 0) * 7 + n.inst.length * 5) % L.length], g = w.im.glow.array, i = w.i * 3, v = (n.v ?? .8) * .9; g[i] = Math.min(1.6, g[i] + c.r * v); g[i + 1] = Math.min(1.6, g[i + 1] + c.g * v); g[i + 2] = Math.min(1.6, g[i + 2] + c.b * v); }
+// Off: the plate is solid again and nothing below it is drawn
+DEEP.set = on => { DEEP.on = !!on; for (const x of [...Object.values(DEEP.sets), ...DEEP.extra]) x.visible = DEEP.on; GLASS.value = on ? .5 : 1; };
+turnDeep(0); if (params.has('lite')) DEEP.set(0);
+
 /* ───────── main plate, rails ───────── */
 const Rg = { hub: 5.3, d0: 5.6, d1: 13.55, b0: 14.05, b1: 16.7, g0: 17.3, g1: 21.0, p0: 21.6, p1: 26.1, t0: 26.45, t1: 27.35, v0: 27.62, v1: 30.0 };
 add(lathe([[30.15, .02], [30.15, -2.6], [5, -2.6]], 300), rose);
-const plate = brushed(0x4a3a78, .3); plate.emissiveNode = engrave(); add(sector(0, Rg.d1 + .4, deg(60), deg(210), 260, 10), plate, scene, { cast: false });
+const plate = brushed(0x4a3a78, .3); plate.emissiveNode = engrave(vec3(0)); add(sector(0, Rg.d1 + .4, deg(60), deg(210), 260, 10), plate, scene, { cast: false });
 for (const [r, h] of [[Rg.d1 + .25, 1.0], [Rg.b1 + .3, .85], [Rg.g1 + .3, .85], [Rg.p1 + .18, .8]]) wall(r, -.1, h, .13, rose);
 wall(30.12, -.6, .62, .13, gold); wall(27.48, -.1, .5, .09, gold); wall(Rg.hub + .1, -.1, .7, .16, gold);
 
@@ -479,7 +520,7 @@ function animEnsemble(dt, t, w) {
 }
 
 /* ───────── post: HDR scene → bloom → vignette → filmic ───────── */
-const scenePass = pass(scene, cam, { samples: params.has('lite') ? 0 : 4 }), hdr = scenePass.getTextureNode(), glowN = bloom(hdr, .16, .55, 1.5), post = new THREE.RenderPipeline(renderer);
+const scenePass = pass(scene, cam, { samples: params.has('lite') ? 0 : 4 }), hdr = scenePass.getTextureNode(), glowN = bloom(min(hdr, vec4(20)), .16, .55, 1.5), post = new THREE.RenderPipeline(renderer);
 { const q = screenUV.sub(vec2(.38, .4)); post.outputNode = hdr.add(glowN).mul(float(1).sub(smoothstep(.45, 1.05, length(q)).mul(.42))); }
 
 /* ───────── player ───────── */
@@ -523,7 +564,7 @@ function hit(n, live) {                                       // live: played by
   else if (n.inst === 'winds') (ENS.wind ||= []).push({ p: n.p, v: n.v, end: live ? -1 : n.t + n.d, live: live ? clock() + .6 : 0 });
   else if (n.inst === 'vocals') { const [x, z] = pol(voxR(n.p), GATE); VOX.rip.position.x = x; VOX.rip.position.z = z; VOX.age.value = n.from ? .06 : 0; VOX.glow.value = 1.3; }
   else { const nk = neck[n.inst], s = nk.strings[n.s]; s.fret = n.f; s.amp = (nk.r1 - nk.r0) / nk.tune.length * (n.inst === 'strings' ? .03 + .05 * n.v : .16 + .3 * n.v); s.tau = clamp(n.d * .9, .16, .9); s.end = live ? -1 : n.t + n.d; s.live = live ? clock() + .5 : 0; s.press = n.f ? 1 : 0; s.hot.value = .5 + 1.5 * n.v; if (n.inst === 'strings') { ENS.dir *= -1; ENS.speed = clamp(1.7 / Math.max(.12, n.d), .9, 9); } }
-  burst(n);
+  burst(n); warm(n);
 }
 const J0 = x => { const q = x * x / 4; return 1 - q + q * q / 4 - q * q * q / 36 + q ** 4 / 576; };
 // Beat count at time t: tracked beats for live recordings, a steady tempo otherwise
@@ -551,7 +592,7 @@ function animate(dt, t, w) {
   }
   const bt = playing || off ? beatAt(t) : 0; balance.amp = lerp(balance.amp || 0, playing ? (calm ? .5 : 1.5) : .12, 1 - Math.exp(-dt * 2.5)); const th = Math.sin((playing ? bt : w * .5) * PI) * balance.amp; balance.rotation.y = th; spiral.rotation.y = th * .5; spiral.scale.x = spiral.scale.z = 1 + th * .04;
   // The train is scenery: a slow, even sweep (one tooth every four beats, tempo folded into 70..140), eased in and out with playback
-  let tempo = song.bpm || 120; while (tempo >= 140) tempo /= 2; while (tempo < 70) tempo *= 2; sweep = lerp(sweep, playing ? 1 : 0, 1 - Math.exp(-dt * 1.6)); trainA += dt * sweep * tempo / 60 / 4 * TAU / MAIN.n * (calm ? .3 : 1); turnTrain(trainA); wheelA.array[0] = w1.a; wheelA.array[1] = w2.a; wheelA.array[2] = w5.a; wheelA.array[3] = w3.a;
+  let tempo = song.bpm || 120; while (tempo >= 140) tempo /= 2; while (tempo < 70) tempo *= 2; sweep = lerp(sweep, playing ? 1 : 0, 1 - Math.exp(-dt * 1.6)); trainA += dt * sweep * tempo / 60 / 4 * TAU / MAIN.n * (calm ? .3 : 1); turnTrain(trainA); turnDeep(dt); wheelA.array[0] = w1.a; wheelA.array[1] = w2.a; wheelA.array[2] = w5.a; wheelA.array[3] = w3.a;
   gemA += dt * (calm ? .02 : .06); U.gemRot.value = gem.rotation.y = gemA; hub.intensity *= Math.exp(-dt * 7);
   U.photon.value = lerp(U.photon.value, 1 + clamp(hub.intensity / 40) * 1.1, 1 - Math.exp(-dt * 16)); sunSway(w); hand.rotation.y = lerp(hand.rotation.y, -(A0 + ARC * clamp(t / song.dur)), 1 - Math.exp(-dt * 9));      // flies back when a loop starts again
   pulses.forEach((p, i) => { p.r += dt * 34; p.a *= Math.exp(-dt * 1.7); pulseR.array[i] = p.r; pulseA.array[i].set(p.c.r, p.c.g, p.c.b).multiplyScalar(p.r < 80 ? p.a : 0); });
@@ -569,6 +610,7 @@ function place(yaw, pitch, d) {
 function fit() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); let lo = 15, hi = 260;
   for (let i = 0; i < 26; i++) { const d = (lo + hi) / 2; place(.16, .5, d); let ok = 1; for (let k = 0; k <= 12; k++) { const [x, z] = pol(w / h < 1.35 && w > 560 ? 27.5 : 26.7, lerp(A0, A1, k / 12)); V3.set(x, 0, z).project(cam); if (V3.x > .985 || V3.y < -.985) ok = 0; } if (ENS.want) { dialAt(); if (Math.hypot(ENS.C.x, ENS.C.z) < 44.4) ok = 0; } ok ? hi = d : lo = d; } view.dist = hi; place(.16, .5, hi); dialAt(); ENS.gemOut = Math.hypot(ENS.C.x - GEM.seats[0].x, ENS.C.z - GEM.seats[0].z) < 14.8;
+  DEEP.seen = DEEP.list.filter(g => { V3.set(g.x, g.top, g.z).project(cam); return Math.abs(V3.x) < 1.1 && Math.abs(V3.y) < 1.1 && Math.hypot(g.x, g.z) + g.r > 34 && !(ENS.want && Math.hypot(g.x - ENS.C.x, g.z - ENS.C.z) + g.r < 14); }); if (!DEEP.seen.length) DEEP.seen = DEEP.list;
   const hud = $('hud').style, phone = w <= 560; if (ENS.want && !phone) { V3.set(ENS.C.x - ENS.R - .4, ENS.y, ENS.C.z - 1).project(cam); hud.right = 'auto'; hud.left = Math.max(12, (V3.x + 1) / 2 * w - $('hud').offsetWidth - 10) + 'px'; } else hud.right = hud.left = '';
 }
 // where the second dial's centre goes: just outside the lower right corner (above the panel on phones)
@@ -679,7 +721,7 @@ function tempoOf(notes) { const d = notes.filter(n => n.inst === 'drums').map(n 
 
 /* ───────── loop ───────── */
 prep(); let last = clock(), lastT = 0, shown = -1, slow = 0, fr = 0;
-if (params.has('test')) window.__w = { setEco, photons, sun, adopt, ENS, fit, gearOutline, train, MAIN, turnTrain, GEM, U, glowN, sun, hub, scene, cam, post, get song() { return song; }, seek, start, pause, now, view, kit, KEY, neck, renderer, load, hit, look, animate, pick, THREE, get band() { return band; }, get ctx() { return ctx; } };
+if (params.has('test')) window.__w = { deep: DEEP, GLASS, setEco, photons, sun, adopt, ENS, fit, gearOutline, train, MAIN, turnTrain, GEM, U, glowN, sun, hub, scene, cam, post, get song() { return song; }, seek, start, pause, now, view, kit, KEY, neck, renderer, load, hit, look, animate, pick, THREE, get band() { return band; }, get ctx() { return ctx; } };
 // While a song is being split the picture steps back: fewer pixels, fewer frames, a quarter of the photons, shadows every fourth frame.
 // A paused dial barely redraws at all, so nearly the whole GPU goes to the splitter.
 let drawn = 0, eco = false, keepRatio = 1, touched = -9, frames = 0;
@@ -689,7 +731,7 @@ renderer.setAnimationLoop(() => {
   if (busy !== eco) setEco(busy);
   if (eco) { const q = performance.now(), lively = playing || clock() - touched < 1.5; if (q - drawn < (lively ? 40 : 700)) return; drawn = q; if (++frames % 4 === 0) sun.shadow.needsUpdate = true; }
   const w = clock(), raw = w - last, dt = Math.min(.05, raw); last = w; let t = now(playing ? lat() : 0); if (playing && !song.loop && now() >= song.dur) { pause(true); reset(0); t = 0; } if (song.loop && t < lastT - song.dur / 2) reset(0); lastT = t;
-  if (!params.has('test') && !document.hidden && !busy && ++fr > 90) { slow = raw > .026 ? slow + 1 : Math.max(0, slow - 1); const pr = renderer.getPixelRatio(); if (slow > 50 && pr > .8) { renderer.setPixelRatio(Math.max(.8, pr * .8)); fit(); slow = 0; } }   // keep it smooth on weak GPUs
+  if (!params.has('test') && !document.hidden && !busy && ++fr > 90) { slow = raw > .026 ? slow + 1 : Math.max(0, slow - 1); const pr = renderer.getPixelRatio(); if (slow > 50 && pr > .8) { renderer.setPixelRatio(Math.max(.8, pr * .8)); fit(); slow = 0; } else if (slow > 50 && DEEP.on) { DEEP.set(0); slow = 0; } }   // keep it smooth on weak GPUs
   look(dt); animate(dt, t, w); post.render();
   const s = t * 4 | 0; if (s !== shown && !drag) { shown = s; $('now').textContent = fmt(t); $('seek').value = t / song.dur * 1000; }
 });

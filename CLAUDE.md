@@ -803,6 +803,15 @@ Instruments on concentric rings, struck in time with the song. Written by Claude
   chorus, on purpose, and no drums, guitars or voices. It is a real canon: the bells play the variation the piano has just
   finished, and the order `abcdedcb` makes the last phrase lead into the first. `?song=ballad`, `kit`, `band` and `midnight`
   open the earlier pieces.
+- **Under the glass plate are three storeys of wheels, `DEEP`** (2027-01). They fill the gaps between the upper wheels and must stay
+  quieter than those: `GLASS` (the plate's opacity) is the control for that.
+  - Each storey is driven from the arbor of a wheel above it, and same-storey wheels never touch unless they mesh. The table of
+    angles was searched for offline, so a moved wheel means checking its whole storey.
+  - They follow the song three ways: they turn with the train, a drum's ring of light lights them as it passes over, and every note
+    warms one wheel in its instrument's colour. `fit()` lists the wheels in view, since a glow off screen is a note lost.
+  - Cost: 0.3 to 1.0 ms a frame on an RTX 3070 Ti Laptop, out of about 11. Wheels are instanced by tooth count and the outline is
+    coarser than above. If a slow machine is already at its lowest resolution, `DEEP.set(0)` turns them off and the plate solid.
+- **The bloom's input is capped at 20.** One mirror-like pixel could otherwise fog a whole corner at some window sizes.
 - **`loop:true` on a song** makes song time go round while the audio clock runs on. `dur` must be a whole number of beats, and
   no note may start at or after it.
 - **Notes marked `silent` make no sound**: `inst:'vocals', silent:1` is how the Canon, which has no singer, sends its tune
