@@ -5,7 +5,7 @@ const $ = i => document.getElementById(i), msg = t => { $('msg').textContent = t
 let THREE, bloom;
 try { THREE = await import('../museum/room/vendor/three.webgpu.min.js'); ({ bloom } = await import('./bloom.js')); }
 catch { msg('The 3D library did not load. Check your connection and refresh.'); throw Error('three failed to load'); }
-const { loadBank, bank, linkVocals, SR, DRUMS, composeDemo, composeCanon, Band, parseMidi, analyse, roleOf } = window.Engine;
+const { loadBank, bank, linkVocals, SR, DRUMS, composeDemo, composeCanon, composeCanonBand, Band, parseMidi, analyse, roleOf } = window.Engine;
 const { Fn, Loop, If, Break, uniform, uniformArray, attribute, varying, varyingProperty, vec2, vec3, vec4, float, int, bool, positionLocal, positionWorld, positionGeometry, cameraPosition, normalWorld, normalLocal, uv, texture, pmremTexture, refract, reflect, dot, cross, normalize, length, fwidth, bumpMap, sin, cos, exp, abs, min, max, mix, clamp: clampN, smoothstep, sqrt, fract, floor, pow, pass, renderOutput, screenUV } = THREE.TSL;
 const PI = Math.PI, TAU = PI * 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ss = t => { t = clamp(t); return t * t * (3 - 2 * t); }, deg = d => d * PI / 180;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, params = new URLSearchParams(location.search);
@@ -483,7 +483,7 @@ const scenePass = pass(scene, cam, { samples: params.has('lite') ? 0 : 4 }), hdr
 { const q = screenUV.sub(vec2(.38, .4)); post.outputNode = hdr.add(glowN).mul(float(1).sub(smoothstep(.45, 1.05, length(q)).mul(.42))); }
 
 /* ───────── player ───────── */
-let ctx, band, song = params.get('song') === 'midnight' ? composeDemo() : composeCanon(), playing = false, t0 = 0, off = 0, sched = 0, ptr = 0, timer = 0, sources = [], loading = false;
+let ctx, band, song = ({ midnight: composeDemo, band: composeCanonBand }[params.get('song')] || composeCanon)(), playing = false, t0 = 0, off = 0, sched = 0, ptr = 0, timer = 0, sources = [], loading = false;
 const on = { vocals: 1, piano: 1, guitar: 1, bass: 1, drums: 1, strings: 1, winds: 1, mallets: 1 }, EXTRA = ['strings', 'winds', 'mallets'], label = { strings: 'Strings', winds: 'Winds', mallets: 'Bells', vocals: 'Vocals', piano: 'Piano', guitar: 'Guitar', bass: 'Bass', drums: 'Drums' };
 const audio = () => {
   if (!ctx) { const c = new (window.AudioContext || webkitAudioContext)({ latencyHint: 'playback' }); try { band = new Band(c); } catch (e) { c.close(); msg('Sound could not start: ' + e.message); throw e; } ctx = c; c.onstatechange = () => { if (c.state === 'running' && /blocked/.test($('msg').textContent)) msg(''); }; applyVol(); }
@@ -494,7 +494,7 @@ const lat = () => ctx ? (ctx.outputLatency || ctx.baseLatency || 0) : 0;
 const now = () => playing ? clamp(ctx.currentTime - t0, 0, song.dur) : off;
 const applyVol = () => { if (band) { band.master.gain.setTargetAtTime(.72 * ($('vol').value / 80) ** 1.6, ctx.currentTime, .02); for (const k in on) band.bus[k].gain.setTargetAtTime(on[k] ? 1 : 0, ctx.currentTime, .02); } };
 const barOf = p => { while (p < ENS.P0) p += 12; while (p >= ENS.P0 + ENS.bars.length) p -= 12; return ENS.bars[p - ENS.P0]; };
-function prep() { const N = song.notes, has = new Set(N.map(n => n.inst)); for (const b of ENS.bars) b.times = N.filter(n => n.inst === 'mallets' && barOf(n.p) === b); ENS.want = EXTRA.some(k => has.has(k)) ? 1 : 0; fold(!ENS.want && (innerWidth / innerHeight > 1.5 || innerWidth / innerHeight < .72)); showParts(Object.keys(on).filter(k => !EXTRA.includes(k) || has.has(k))); fit(); for (const k of DRUMS) kit[k].times = []; for (const n of N) if (n.inst === 'drums') kit[n.p].times.push(n); $('title').textContent = song.title; $('sub').textContent = song.sub; $('len').textContent = fmt(song.dur); VOX.list = N.filter(n => n.inst === 'vocals'); song.lo = Math.min(...VOX.list.map(n => n.p), 60); song.hi = Math.max(...VOX.list.map(n => n.p), song.lo + 12); if (VOX.list.length) { song.lo = Math.min(...VOX.list.map(n => n.p)); song.hi = Math.max(song.lo + 7, song.hi); } assignFrets(N); drawTrack(song.dur); reset(0); }
+function prep() { const N = song.notes, has = new Set(N.filter(n => !n.silent).map(n => n.inst)); for (const b of ENS.bars) b.times = N.filter(n => n.inst === 'mallets' && barOf(n.p) === b); ENS.want = EXTRA.some(k => has.has(k)) ? 1 : 0; fold(!ENS.want && (innerWidth / innerHeight > 1.5 || innerWidth / innerHeight < .72)); showParts(Object.keys(on).filter(k => has.has(k) || !(EXTRA.includes(k) || k === 'vocals' && N.some(n => n.silent)))); fit(); for (const k of DRUMS) kit[k].times = []; for (const n of N) if (n.inst === 'drums') kit[n.p].times.push(n); $('title').textContent = song.title; $('sub').textContent = song.sub; $('len').textContent = fmt(song.dur); VOX.list = N.filter(n => n.inst === 'vocals'); song.lo = Math.min(...VOX.list.map(n => n.p), 60); song.hi = Math.max(...VOX.list.map(n => n.p), song.lo + 12); if (VOX.list.length) { song.lo = Math.min(...VOX.list.map(n => n.p)); song.hi = Math.max(song.lo + 7, song.hi); } assignFrets(N); drawTrack(song.dur); reset(0); }
 const fmt = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
 const lowB = (a, t) => { let l = 0, r = a.length; while (l < r) { const m = l + r >> 1; a[m].t < t ? l = m + 1 : r = m; } return l; };
 // Pick a string and fret for each note: prefer a free string, keep the hand still
@@ -583,7 +583,7 @@ function pick(e) {
   if (q.r > KEY.r0 && q.r < KEY.r1) { if (q.r < Rg.p0 + 2.85) for (const k of KEY.blacks) if (Math.abs(q.a - k.a) < KEY.step * .3) return { inst: 'piano', p: k.p }; return { inst: 'piano', p: KEY.whites[clamp((q.a - A0) / KEY.step | 0, 0, 51)].p }; }
   for (const inst of ['guitar', 'bass']) { const nk = neck[inst]; if (q.r > nk.r0 - .1 && q.r < nk.r1 + .1) { let s = nk.strings[0]; for (const x of nk.strings) if (Math.abs(x.r - q.r) < Math.abs(s.r - q.r)) s = x; let f = 0; while (f < nk.frets && fretA(f) < q.a) f++; if (q.a > fretA(nk.frets)) f = 0; return { inst, s: s.i, f, p: s.p + f }; } }
 }
-function strike(h, v = .82) { audio(); const n = { d: h.inst === 'piano' ? .9 : h.inst === 'vocals' ? .45 : h.inst === 'strings' || h.inst === 'winds' ? .7 : 1.1, v, drive: 0, ...h, t: 0 }; band.play(n); hit(n, true); }
+function strike(h, v = .82) { audio(); const n = { d: h.inst === 'piano' ? .9 : h.inst === 'vocals' ? .45 : h.inst === 'strings' || h.inst === 'winds' ? .7 : 1.1, v, drive: 0, ...h, t: 0 }; band.play(n.inst === 'vocals' && VOX.list.some(q => q.silent) ? { ...n, inst: 'mallets' } : n); hit(n, true); }
 const downs = new Map();
 canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); const h = pick(e), d = { x: e.clientX, y: e.clientY, h, key: '' }; downs.set(e.pointerId, d); if (h?.inst) { strike(h); d.key = h.inst + h.p + (h.s ?? ''); } else if (h) seek(h.seek * song.dur); });
 canvas.addEventListener('pointermove', e => {

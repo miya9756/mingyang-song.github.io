@@ -798,7 +798,10 @@ Instruments on concentric rings, struck in time with the song. Written by Claude
 2027-01), and credited that way in its Help dialog and in `LICENSE`. Full-screen, dark only, its own look.
 
 - **`watch.js`** is the scene and the player, **`engine.js`** the music: `composeCanon()` (the opening piece, written as
-  code), the `Band` that plays notes, the MIDI parser and a rough transcriber. `?song=midnight` opens the older demo.
+  code), the `Band` that plays notes, the MIDI parser and a rough transcriber. `?song=band` opens its
+  earlier full-band version and `?song=midnight` the older demo.
+- **Notes marked `silent` make no sound**: `inst:'vocals', silent:1` is how the Canon, which has no singer, sends its tune
+  round the outer ring. `prep()` leaves them out of the parts list, and a click on that ring then plays a bell.
 - **`sound/` is the sample bank**: one MP3 per instrument and `index.json` rows of
   `[pitch, layer, start, length, loopStart, loopEnd, gain]`. Each MP3 opens with a **click at 50 ms that marks the
   origin**, since decoders add different delays. Do not trim the files. Licences are in `LICENSE`.
