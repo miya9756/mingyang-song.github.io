@@ -39,5 +39,16 @@ in them.
       (C) SEGA / (C) Colorful Palette Inc. / (C) Crypton Future Media, INC. www.piapro.net
       All rights reserved. The reservation above covers the drawing, not the characters.
 
+  misc/repeater/ (Repeater, the music player)
+      player code and the arrangement of Pachelbel's Canon written by Claude (Anthropic), to
+      Mingyang Song's idea and direction.
+      misc/repeater/bloom.js is three.js's BloomNode, MIT. https://threejs.org/
+  misc/repeater/sound/
+      piano from VCSL (CC0, https://github.com/sgossner/VCSL); strings, flute and glockenspiel
+      from VSCO 2 CE (CC0, https://github.com/sgossner/VSCO-2-CE); guitar and bass by Karoryfer
+      (CC0) and drums from Virtuosity Drums (CC0), https://github.com/sfzinstruments; choir from
+      FluidR3 by Frank Wen, rendered by B. Gleitzman (CC BY 3.0,
+      https://github.com/gleitz/midi-js-soundfonts). All trimmed, levelled, looped and re-encoded.
+
 The "Built with", "Datasets" and "Datasets & credits" sections of the project pages carry
 the full attributions and the papers to cite.

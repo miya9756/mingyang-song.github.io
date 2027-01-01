@@ -71,7 +71,8 @@ replace the painting, change `--art-img` (the landscape and the phone one) and n
 `tools/bake_web_bg.py` are in the repo but nothing references them; the masters (14-15 MB) are gitignored.
 Rationale in the *Landing page* section of `.claude/skills/site-design/SKILL.md`.
 
-Under *Elsewhere* it also links two image-backed cards: the external Pixiv gallery and
+Under *Elsewhere* it also links three image-backed cards: `misc/repeater/` (**Repeater**, its own section
+below; full width, `.art.wide.rep`), the external Pixiv gallery and
 `misc/` (**Miscellany**), a shelf for things that belong to no project. That page is not a
 project page — it borrows the landing page's warm paper rather than picking a temperature of
 its own, since it is a continuation of the personal site rather than a new destination, and it
@@ -790,6 +791,24 @@ A folder with an `index.html`, an `animation.js` and a `thumb.webp`, then the pl
    one that was missed.
 4. `check_room.py`: the exhibit set, the asset list and a `check_page()` call.
 5. `PAGES` and `MODULES` in `verify.py`.
+
+## `misc/repeater/` — a watch movement that plays music
+
+Instruments on concentric rings, struck in time with the song. Written by Claude to Mingyang's idea (2026-12 to
+2027-01), and credited that way in its Help dialog and in `LICENSE`. Full-screen, dark only, its own look.
+
+- **`watch.js`** is the scene and the player, **`engine.js`** the music: `composeCanon()` (the opening piece, written as
+  code), the `Band` that plays notes, the MIDI parser and a rough transcriber. `?song=midnight` opens the older demo.
+- **`sound/` is the sample bank**: one MP3 per instrument and `index.json` rows of
+  `[pitch, layer, start, length, loopStart, loopEnd, gain]`. Each MP3 opens with a **click at 50 ms that marks the
+  origin**, since decoders add different delays. Do not trim the files. Licences are in `LICENSE`.
+- **three.js is the Painted Room's vendored copy** (`../museum/room/vendor/`), named in both `watch.js` and `bloom.js`.
+  The two specifiers must stay identical, or the page holds two copies of three.js.
+- **`window.REPEATER={split:false}` in the page is deliberate.** Another build of the player separates a recording
+  into parts with about 200 MB of models; the licence of those weights is not settled, so they are not in this repo.
+  An audio file opened here gets the rough transcription.
+- `?test` exposes `window.__w`; `&lite` makes the scene cheap enough for a software GPU.
+- `assets/repeater_card.jpg` is a still from the page.
 
 ## `misc/oilpaint/` — the Oil Paint Tuner, which is NO LONGER IN THIS REPO
 

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Repeater — Mingyang Song</title>
+<link rel="icon" type="image/png" sizes="64x64" href="../../assets/web_icon.png">
+<link rel="apple-touch-icon" href="../../assets/web_icon.png">
+<meta name="theme-color" content="#0b0716"><!-- must track --bg -->
+<meta name="description" content="Repeater — a music player built like the inside of a watch. Piano, strings, guitars, drums, winds and bells sit on concentric rings and are struck in time with the song.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500&family=Jost:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0716;--ink:#f6e6da;--soft:#c9b3bd;--gold:#f0b48c;--line:#f0b48c55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.4 Jost,"Century Gothic",system-ui,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#c.play{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#hud{position:fixed;right:14px;bottom:14px;width:306px;padding:12px 14px 6px 16px;background:#0e081ce0;border:1px solid var(--line);border-radius:3px}
+.row{display:flex;align-items:center;gap:12px}
+h1{margin:0;font:500 21px/1.1 "Bodoni Moda",Didot,"Bodoni 72",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sub{margin:3px 0 0;font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name{flex:1}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#play{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#1b0f22;background:linear-gradient(145deg,#ffe2c9,#e59c78 48%,#a8606a)}
+#play:hover{background:linear-gradient(145deg,#fff0e2,#f2b190 48%,#bb6f78)}#play svg{width:21px;height:21px}
+.slide{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+#hud>.slide{margin-top:3px}
+#extra[hidden]{display:none}#more{padding:0 2px 0 6px;font-size:14px}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:28px;margin:0;background:linear-gradient(var(--gold),var(--gold)) center/100% 1px no-repeat;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;transform:rotate(45deg);background:#ffe2c9;border:0;border-radius:1px}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;transform:rotate(45deg);background:#ffe2c9;border:0;border-radius:1px}
+#parts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:2px 0 4px}
+#parts button{height:44px;padding:0;font-size:14px;border-bottom:2px solid var(--k)}
+#parts button[aria-pressed=false]{color:#8d7a88;border-color:#4a3a4c;text-decoration:line-through}
+.foot{display:flex;align-items:center;gap:6px}.foot label{flex:1;display:flex}
+.link{height:44px;padding:0 8px;font-weight:500;color:var(--gold)}.link:hover{color:#fff}a{color:var(--gold)}
+#msg{position:fixed;left:50%;top:18px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:9px 16px;background:#0e081cf0;border:1px solid var(--line);border-radius:3px;text-align:center}
+#msg:empty{display:none}
+#job{position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(360px,calc(100% - 28px));padding:0 14px 12px 16px;background:#0e081ce8;border:1px solid var(--line);border-radius:3px}#job[hidden]{display:none}.jb{height:2px;background:#3a2850}.jb i{display:block;height:100%;width:0;background:var(--gold)}#jtext{font-size:14px;color:var(--soft)}#jskip[hidden]{visibility:hidden;display:block}
+.back{position:fixed;right:14px;top:14px;height:36px;padding:0 14px;display:flex;align-items:center;gap:7px;font-size:14px;color:var(--ink);text-decoration:none;background:#0e081ce0;border:1px solid var(--line);border-radius:3px}.back:hover{color:#fff;border-color:var(--gold)}
+#drop{position:fixed;inset:0;display:none;place-items:center;background:#0b0716cc;font:500 38px "Bodoni Moda",Didot,serif;pointer-events:none}#drop.on{display:grid}
+#help{width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:26px 28px;background:#140c26;color:var(--ink);border:1px solid var(--line);border-radius:3px;font-size:16px}
+#help::backdrop{background:#0b0716b8}#help h2{margin:0 0 10px;font:500 32px/1.1 "Bodoni Moda",Didot,serif}#help p+h3{margin-top:18px}#help h3{margin:16px 0 2px;font-size:16px;font-weight:500;color:var(--gold)}#help p{margin:0}#help .link{margin:14px 0 0 -8px}
+@media(max-width:560px){#hud{right:12px;left:12px;bottom:12px;width:auto}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Watch movement with playable instruments. Click a key, string or drum to play it."></canvas>
+<a class="back" href="../../"><span aria-hidden="true">&larr;</span> Mingyang Song</a>
+<div id="msg" role="status">Winding up…</div>
+<section id="job" hidden aria-label="Splitting the song"><div class="row"><span id="jtext" class="name" role="status"></span><button class="link" id="jskip">Stop</button></div><div class="jb"><i id="jbar"></i></div></section>
+<section id="hud" aria-label="Player">
+ <div class="row">
+  <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor"><path id="ico" d="M7 4l14 8-14 8z"/></svg></button>
+  <div class="name"><h1 id="title">Canon in D</h1><p id="sub">Pachelbel, arr. Claude</p></div>
+  <button class="link" id="more" aria-expanded="true" aria-controls="extra">Less</button>
+ </div>
+ <div class="slide"><span id="now">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position"><span id="len">0:00</span></div>
+ <div id="extra">
+ <div id="parts" role="group" aria-label="Instruments"></div>
+ <div class="foot"><label><input id="vol" type="range" min="0" max="100" value="80" aria-label="Volume" title="Volume"></label><button class="link" id="open">Open files</button><button class="link" id="ask">Help</button></div>
+ </div>
+</section>
+<input id="file" type="file" multiple accept=".repeater,.mid,.midi,audio/*,video/mp4,video/webm,video/quicktime,.mp4,.m4v,.mov,.webm,.m4a,.flac,.ogg,.opus" hidden>
+<div id="drop">Drop to load</div>
+<dialog id="help" aria-labelledby="ht"><h2 id="ht">How it works</h2>
+ <p>Space plays and pauses. Every key, string and drum can be played: click one, or hold and slide across. Vocals ride the outer ring into the gate, where distance from the centre is pitch. The long hand shows the position in the song; click its track to jump.</p>
+ <h3>Your own song</h3><p>Open an mp3, flac, MP4 or similar. You hear the recording, and the movement follows a rough transcription of it.</p>
+ <h3>The second dial</h3><p>Strings, winds and bells slide in when a song has them. </p>
+ <h3>MIDI file: exact</h3><p>Every note knows its instrument. Tracks named vocal, voice or melody go to the outer ring.</p>
+ <h3>Your own stems</h3><p>Select vocals, drums, bass, guitar and piano files together. Names decide the part.</p>
+ <h3>Audio with MIDI: exact</h3><p>You hear the audio and see the MIDI. Both must start together.</p>
+ <p style="margin-top:14px">Any part with its own track can be muted, so turn off Vocals to sing along.</p>
+ <p style="margin-top:14px">Files stay in this page and are never uploaded.</p>
+ <h3>Credits</h3><p>Player and arrangement by Claude (Anthropic). Idea and direction by <a href="../../">Mingyang Song</a>. Canon in D by Johann Pachelbel. Recorded instruments, all public domain (CC0): piano from <a href="https://github.com/sgossner/VCSL">VCSL</a>, strings, flute and glockenspiel from <a href="https://github.com/sgossner/VSCO-2-CE">VSCO 2 CE</a>, guitar and bass by <a href="https://github.com/sfzinstruments">Karoryfer</a>, drums from <a href="https://github.com/sfzinstruments/virtuosity_drums">Virtuosity Drums</a>. Choir from FluidR3 by Frank Wen, <a href="https://github.com/gleitz/midi-js-soundfonts">rendered by B. Gleitzman</a> (CC BY 3.0). Drawn with three.js (MIT).</p>
+ <p style="margin-top:14px">&copy; 2026 Mingyang Song &middot; All rights reserved. Third-party code and recordings remain under their own licences.</p>
+ <form method="dialog"><button class="link">Close</button></form></dialog>
+<script>window.REPEATER={split:false}</script>
+<script src="./engine.js"></script>
+<script type="module" src="./watch.js"></script>
+</body>
+</html>

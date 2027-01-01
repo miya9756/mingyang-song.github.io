@@ -375,6 +375,9 @@
      the transition, and a shorthand here would reset both. 62% shows the band with the gilt frame
      running through it and keeps the dark stripes on the left, under the text. */
   .art.misc::before{background-image:url(assets/misc_card.jpg);background-position:center 62%}
+  /* Repeater: the one card across the whole field, because its picture is a panorama. A still from the page itself. */
+  .art.wide{grid-column:3/13;min-height:250px}
+  .art.rep::before{background-image:url(assets/repeater_card.jpg);background-position:72% 50%}
   .art::after{content:"";position:absolute;inset:0;z-index:1;
        background:linear-gradient(90deg,rgba(6,5,4,.9) 0%,rgba(6,5,4,.66) 46%,rgba(6,5,4,.12) 100%)}
   .art>*{position:relative;z-index:2}
@@ -415,7 +418,7 @@
      their sections and the numerals move above their titles. */
   @media(max-width:900px){
     .wrap{grid-template-columns:1fr;row-gap:16px;padding:30px 18px 6vh}
-    .mast,.pcard,.stampmod,h2,.band,.group,.art,.art.right,.contact,footer{grid-column:1}
+    .mast,.pcard,.stampmod,h2,.band,.group,.art,.art.right,.art.wide,.contact,footer{grid-column:1}
     .mastrow{grid-template-columns:1fr;row-gap:16px;padding:64px 18px 30px}
     .mode{right:18px}
     h2{padding:14px 0 0}
@@ -440,7 +443,7 @@
     .grow .bfield{gap:14px}
     .grow .bmeta{flex-direction:row;align-items:center;gap:.6em 1.4em;padding-top:0}
     .contact,footer{padding-left:22px;padding-right:22px}
-    .art{min-height:180px}
+    .art,.art.wide{min-height:180px}
   }
   /* 700px is the other question. A backdrop-filter costs most on the devices least able to pay it,
      so below this width it is dropped and the veil raised to the values the @supports fallback
@@ -650,6 +653,12 @@
     <span class="artlbl">Miscellany</span>
     <span class="artval">#Random</span>
     <span class="artcta">Have a look <span class="arrow" aria-hidden="true">&rarr;</span></span>
+  </a>
+
+  <a class="art wide rep" href="misc/repeater/">
+    <span class="artlbl">Repeater</span>
+    <span class="artval">Music by clockwork</span>
+    <span class="artcta">Wind it up <span class="arrow" aria-hidden="true">&rarr;</span></span>
   </a>
 
   <h2>Contact</h2>

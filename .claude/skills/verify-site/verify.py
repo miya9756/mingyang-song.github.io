@@ -34,7 +34,8 @@ PAGES = ["index.html", "projects/smv/index.html", "projects/spdef/index.html",
          "projects/grain/index.html", "projects/tempformer/index.html",
          "misc/index.html", "misc/museum/index.html",
          "misc/museum/room/index.html", "misc/museum/room/lilies/index.html",
-         "misc/museum/room/madoka/index.html"]
+         "misc/museum/room/madoka/index.html",
+         "misc/repeater/index.html"]
 # JS modules are scanned for asset refs too — the ~31 MB vendor/ wasm is reached from
 # decode_motion.js, not from any page, so a page-only sweep would miss it entirely.
 MODULES = ["projects/smv/decode.js", "projects/smv/decode_motion.js",
@@ -46,7 +47,8 @@ MODULES = ["projects/smv/decode.js", "projects/smv/decode_motion.js",
            "misc/museum/room/madoka/animation.js", "misc/museum/room/madoka/rig.js",
            "projects/grain/playground.js", "projects/grain/engine.js",
            "projects/grain/scene.js",
-           "projects/tempformer/beat.js"]
+           "projects/tempformer/beat.js",
+           "misc/repeater/watch.js", "misc/repeater/engine.js", "misc/repeater/bloom.js"]
 
 VOID = {"br", "img", "input", "meta", "link", "hr", "source", "area", "base",
         "col", "embed", "param", "track", "wbr"}
