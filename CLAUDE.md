@@ -804,7 +804,8 @@ Instruments on concentric rings, struck in time with the song. Written by Claude
   finished, and the order `abcdedcb` makes the last phrase lead into the first. `?song=ballad`, `kit`, `band` and `midnight`
   open the earlier pieces.
 - **Under the glass plate are three storeys of wheels, `DEEP`** (2027-01). They fill the gaps between the upper wheels and must stay
-  quieter than those: `GLASS` (the plate's opacity) is the control for that.
+  quieter than those: `CLEAR` (how much the plate lets through) and `DEEP.dim` (how bright they are) are the controls. They were
+  turned down once on Mingyang's request.
   - Each storey is driven from the arbor of a wheel above it, and same-storey wheels never touch unless they mesh. The table of
     angles was searched for offline, so a moved wheel means checking its whole storey.
   - They follow the song three ways: they turn with the train, a drum's ring of light lights them as it passes over, and every note

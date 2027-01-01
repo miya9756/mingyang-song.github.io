@@ -72,7 +72,7 @@ const engrave = Fn(([rest]) => {
 });
 
 /* ───────── ground and going train ───────── */
-const GLASS = uniform(.5), ground = Mp(0x241a48, 1, .3, { clearcoat: .5, clearcoatRoughness: .2, transparent: true });      // smoked glass over the lower train
+const CLEAR = .32, GLASS = uniform(1 - CLEAR), ground = Mp(0x241a48, 1, .3, { clearcoat: .5, clearcoatRoughness: .2, transparent: true });      // smoked glass over the lower train
 { const n = tex(2048, 2048, (c, w) => { c.fillStyle = '#808080'; c.fillRect(0, 0, w, w); c.lineWidth = 2; for (let k = 0; k < 48; k++) { c.strokeStyle = k % 2 ? '#a8a8a8' : '#5a5a5a'; c.beginPath(); for (let i = 0; i <= 160; i++) c.lineTo(i / 160 * w, (k + .5) / 48 * w + Math.sin(i / 160 * TAU * 4 + (k % 2) * PI) * w / 96); c.stroke(); } }, { raw: 1, rep: [16, 6] }); ground.bumpMap = n; ground.bumpScale = 1.6; ground.opacityNode = GLASS; ground.emissiveNode = engrave(vec3(.016, .01, .036)).mul(1.5).div(GLASS); }
 const glass = add(sector(5, 90, deg(60), deg(210), 200, 8), ground, scene, { at: [0, -3.4, 0], cast: false }); glass.renderOrder = -1;
 // Involute spur gears: one module, 20 degree pressure angle, addendum m, dedendum 1.25 m, a little backlash
@@ -130,7 +130,7 @@ turnTrain(0);
 /* ───────── lower train: three storeys of wheels under the glass ───────── */
 // Each storey starts on the arbor of a wheel above it and turns with it; every other wheel meshes with its parent. Rows are [parent row or upper wheel, teeth, compass angle].
 // Wheels of one storey never touch unless they mesh, which was searched offline: move one and check its whole storey again.
-const DEEP = { list: [], seen: [], sets: {}, on: true };
+const DEEP = { dim: uniform(.7), list: [], seen: [], sets: {}, on: true };
 {
   const H = 1.5, tones = [F0.gold, F0.copper, F0.bronze, [.50, .40, .62], F0.rose], up = { w1, w2, w3, w4, w5, w6, w7, w8 };
   const storeys = [[.8, -4.55, [['w1', 14], ['w3', 22], ['w6', 14], ['w5', 14], ['w2', 22], ['w7', 14], [5, 22, 329.5], [2, 22, 59.2], [2, 36, 187.7], [0, 36, 166.9], [0, 22, 261.7], [10, 22, 219.6], [1, 36, 37.6], [3, 36, 142.3], [12, 14, 355.8], [13, 36, 202.8], [5, 36, 94.3]]],
@@ -147,7 +147,7 @@ const DEEP = { list: [], seen: [], sets: {}, on: true };
     const list = DEEP.list.filter(w => w.n === n), r = MOD * n / 2, g = gearShape(n, H, { spokes: n > 40 ? 6 : 5, cut: 4, bevel: 1, seg: 14 }), m = new THREE.MeshPhysicalNodeMaterial({ metalness: 1, anisotropy: .8 });
     const im = new THREE.InstancedMesh(g, m, list.length), tone = new Float32Array(list.length * 3), glow = im.glow = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3), 3).setUsage(THREE.DynamicDrawUsage); list.forEach((w, i) => { tone.set(w.tone, i * 3); w.im = im; w.i = i; });
     g.setAttribute('tone', new THREE.InstancedBufferAttribute(tone, 3)); g.setAttribute('glow', glow);
-    const q = length(positionGeometry.xz), lines = turned(q), face = smoothstep(H * .8, H, positionGeometry.y), cut = [r * .3 - .3, r * .84 - .75, r - .85].map(x => float(1).sub(smoothstep(.03, .08, abs(q.sub(x))))).reduce((a, b) => a.add(b)).mul(face).min(1), far = varying(smoothstep(-4, -13, positionWorld.y)), c = varying(attribute('tone', 'vec3')).mul(mix(1, .62, far)).mul(smoothstep(-.2, H, positionGeometry.y).mul(.8).add(.2));
+    const q = length(positionGeometry.xz), lines = turned(q), face = smoothstep(H * .8, H, positionGeometry.y), cut = [r * .3 - .3, r * .84 - .75, r - .85].map(x => float(1).sub(smoothstep(.03, .08, abs(q.sub(x))))).reduce((a, b) => a.add(b)).mul(face).min(1), far = varying(smoothstep(-4, -13, positionWorld.y)), c = varying(attribute('tone', 'vec3')).mul(mix(1, .55, far)).mul(DEEP.dim).mul(smoothstep(-.2, H, positionGeometry.y).mul(.8).add(.2));
     m.colorNode = c.mul(lines.mul(.04).add(.95)).mul(float(1).sub(cut.mul(.6))); m.roughnessNode = lines.mul(.04).add(.27).add(cut.mul(.2)); m.anisotropyNode = lay(.8, -1);
     m.emissiveNode = c.mul(ringLight().add(varying(attribute('glow', 'vec3')).mul(float(1).sub(face).mul(.8).add(cut.mul(2.4)).add(.12))));
     im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); DEEP.sets[n] = im;
@@ -165,7 +165,7 @@ function turnDeep(dt) {
 // Every note warms one of the wheels in view, in its instrument's colour: the same note always finds the same wheel
 function warm(n) { const c = TINT[n.inst]; if (!c || !DEEP.on) return; const L = DEEP.seen, w = L[((n.p | 0) * 7 + n.inst.length * 5) % L.length], g = w.im.glow.array, i = w.i * 3, v = (n.v ?? .8) * .9; g[i] = Math.min(1.6, g[i] + c.r * v); g[i + 1] = Math.min(1.6, g[i + 1] + c.g * v); g[i + 2] = Math.min(1.6, g[i + 2] + c.b * v); }
 // Off: the plate is solid again and nothing below it is drawn
-DEEP.set = on => { DEEP.on = !!on; for (const x of [...Object.values(DEEP.sets), ...DEEP.extra]) x.visible = DEEP.on; GLASS.value = on ? .5 : 1; };
+DEEP.set = on => { DEEP.on = !!on; for (const x of [...Object.values(DEEP.sets), ...DEEP.extra]) x.visible = DEEP.on; GLASS.value = on ? 1 - CLEAR : 1; };
 turnDeep(0); if (params.has('lite')) DEEP.set(0);
 
 /* ───────── main plate, rails ───────── */
