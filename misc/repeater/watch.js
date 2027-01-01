@@ -5,7 +5,7 @@ const $ = i => document.getElementById(i), msg = t => { $('msg').textContent = t
 let THREE, bloom;
 try { THREE = await import('../museum/room/vendor/three.webgpu.min.js'); ({ bloom } = await import('./bloom.js')); }
 catch { msg('The 3D library did not load. Check your connection and refresh.'); throw Error('three failed to load'); }
-const { loadBank, bank, linkVocals, SR, DRUMS, composeDemo, composeCanon, composeCanonBand, Band, parseMidi, analyse, roleOf } = window.Engine;
+const { loadBank, bank, linkVocals, SR, DRUMS, composeDemo, composeBox, composeCanon, composeCanonBand, Band, parseMidi, analyse, roleOf } = window.Engine;
 const { Fn, Loop, If, Break, uniform, uniformArray, attribute, varying, varyingProperty, vec2, vec3, vec4, float, int, bool, positionLocal, positionWorld, positionGeometry, cameraPosition, normalWorld, normalLocal, uv, texture, pmremTexture, refract, reflect, dot, cross, normalize, length, fwidth, bumpMap, sin, cos, exp, abs, min, max, mix, clamp: clampN, smoothstep, sqrt, fract, floor, pow, pass, renderOutput, screenUV } = THREE.TSL;
 const PI = Math.PI, TAU = PI * 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ss = t => { t = clamp(t); return t * t * (3 - 2 * t); }, deg = d => d * PI / 180;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, params = new URLSearchParams(location.search);
@@ -483,7 +483,7 @@ const scenePass = pass(scene, cam, { samples: params.has('lite') ? 0 : 4 }), hdr
 { const q = screenUV.sub(vec2(.38, .4)); post.outputNode = hdr.add(glowN).mul(float(1).sub(smoothstep(.45, 1.05, length(q)).mul(.42))); }
 
 /* ───────── player ───────── */
-let ctx, band, song = ({ midnight: composeDemo, band: composeCanonBand, kit: () => composeCanon({ kit: true }) }[params.get('song')] || composeCanon)(), playing = false, t0 = 0, off = 0, sched = 0, ptr = 0, timer = 0, sources = [], loading = false;
+let ctx, band, song = ({ midnight: composeDemo, band: composeCanonBand, ballad: composeCanon, kit: () => composeCanon({ kit: true }) }[params.get('song')] || composeBox)(), playing = false, t0 = 0, off = 0, lap = 0, sched = 0, ptr = 0, timer = 0, sources = [], loading = false;
 const on = { vocals: 1, piano: 1, guitar: 1, bass: 1, drums: 1, strings: 1, winds: 1, mallets: 1 }, EXTRA = ['strings', 'winds', 'mallets'], label = { strings: 'Strings', winds: 'Winds', mallets: 'Bells', vocals: 'Vocals', piano: 'Piano', guitar: 'Guitar', bass: 'Bass', drums: 'Drums' };
 const audio = () => {
   if (!ctx) { const c = new (window.AudioContext || webkitAudioContext)({ latencyHint: 'playback' }); try { band = new Band(c); } catch (e) { c.close(); msg('Sound could not start: ' + e.message); throw e; } ctx = c; c.onstatechange = () => { if (c.state === 'running' && /blocked/.test($('msg').textContent)) msg(''); }; applyVol(); }
@@ -491,10 +491,10 @@ const audio = () => {
   return ctx;
 };
 const lat = () => ctx ? (ctx.outputLatency || ctx.baseLatency || 0) : 0;
-const now = () => playing ? clamp(ctx.currentTime - t0, 0, song.dur) : off;
+const now = (late = 0) => { if (!playing) return off; const x = Math.max(0, ctx.currentTime - t0 - late); return song.loop ? x % song.dur : Math.min(x, song.dur); };      // a loop's clock runs on, its song time goes round
 const applyVol = () => { if (band) { band.master.gain.setTargetAtTime(.72 * ($('vol').value / 80) ** 1.6, ctx.currentTime, .02); for (const k in on) band.bus[k].gain.setTargetAtTime(on[k] ? 1 : 0, ctx.currentTime, .02); } };
 const barOf = p => { while (p < ENS.P0) p += 12; while (p >= ENS.P0 + ENS.bars.length) p -= 12; return ENS.bars[p - ENS.P0]; };
-function prep() { const N = song.notes, has = new Set(N.filter(n => !n.silent).map(n => n.inst)); for (const b of ENS.bars) b.times = N.filter(n => n.inst === 'mallets' && barOf(n.p) === b); ENS.want = EXTRA.some(k => has.has(k)) ? 1 : 0; fold(!ENS.want && (innerWidth / innerHeight > 1.5 || innerWidth / innerHeight < .72)); showParts(Object.keys(on).filter(k => has.has(k) || !(song.full || EXTRA.includes(k) || k === 'vocals' && N.some(n => n.silent)))); fit(); for (const k of DRUMS) kit[k].times = []; for (const n of N) if (n.inst === 'drums') kit[n.p].times.push(n); $('title').textContent = song.title; $('sub').textContent = song.sub; $('len').textContent = fmt(song.dur); VOX.list = N.filter(n => n.inst === 'vocals'); song.lo = Math.min(...VOX.list.map(n => n.p), 60); song.hi = Math.max(...VOX.list.map(n => n.p), song.lo + 12); if (VOX.list.length) { song.lo = Math.min(...VOX.list.map(n => n.p)); song.hi = Math.max(song.lo + 7, song.hi); } assignFrets(N); drawTrack(song.dur); reset(0); }
+function prep() { const N = song.notes, has = new Set(N.filter(n => !n.silent).map(n => n.inst)); for (const b of ENS.bars) b.times = N.filter(n => n.inst === 'mallets' && barOf(n.p) === b); ENS.want = EXTRA.some(k => has.has(k)) ? 1 : 0; fold(!ENS.want && (innerWidth / innerHeight > 1.5 || innerWidth / innerHeight < .72)); showParts(Object.keys(on).filter(k => has.has(k) || !(song.full || EXTRA.includes(k) || k === 'vocals' && N.some(n => n.silent)))); fit(); for (const k of DRUMS) kit[k].times = []; for (const n of N) if (n.inst === 'drums') kit[n.p].times.push(n); $('title').textContent = song.title; $('sub').textContent = song.sub; $('len').textContent = fmt(song.dur); VOX.list = N.filter(n => n.inst === 'vocals'); if (song.loop) { const on = a => a.push(...a.filter(n => n.t < 5).map(n => ({ ...n, t: n.t + song.dur }))); on(VOX.list); linkVocals(VOX.list); for (const b of ENS.bars) on(b.times); } /* the next round is already on its way in */ song.lo = Math.min(...VOX.list.map(n => n.p), 60); song.hi = Math.max(...VOX.list.map(n => n.p), song.lo + 12); if (VOX.list.length) { song.lo = Math.min(...VOX.list.map(n => n.p)); song.hi = Math.max(song.lo + 7, song.hi); } assignFrets(N); drawTrack(song.dur); reset(0); }
 const fmt = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
 const lowB = (a, t) => { let l = 0, r = a.length; while (l < r) { const m = l + r >> 1; a[m].t < t ? l = m + 1 : r = m; } return l; };
 // Pick a string and fret for each note: prefer a free string, keep the hand still
@@ -504,9 +504,9 @@ function assignFrets(N) {
 function reset(t) { ptr = lowB(song.notes, t); VOX.ptr = 0; for (const k of DRUMS) { const d = kit[k]; d.ptr = lowB(d.times, t); d.t = -9; } for (const k of [...KEY.whites, ...KEY.blacks]) k.end = -1; for (const i of ['guitar', 'bass', 'strings']) for (const s of neck[i].strings) { s.end = -1; s.amp *= .2; } ENS.wind = []; for (const b of ENS.bars) b.ptr = lowB(b.times, t); }
 function halt() { clearInterval(timer); band?.hush(); for (const s of sources) try { s.stop(); } catch { } sources = []; }
 function start() {
-  if (loading) return; audio(); if (off >= song.dur - .05) off = 0; halt(); t0 = ctx.currentTime + .08 - off; playing = true; sched = lowB(song.notes, off); reset(off);
+  if (loading) return; audio(); if (off >= song.dur - .05) off = 0; halt(); t0 = ctx.currentTime + .08 - off; playing = true; lap = 0; sched = lowB(song.notes, off); reset(off);
   if (song.tracks) playTracks(ctx.currentTime + .08, off);
-  else { const pump = () => { const h = ctx.currentTime - t0 + (document.hidden ? 1.6 : .22); while (sched < song.notes.length && song.notes[sched].t < h) { const n = song.notes[sched++]; if (on[n.inst] && n.t + t0 > ctx.currentTime - .05) band.play(n, Math.max(ctx.currentTime, n.t + t0)); } }; pump(); timer = setInterval(pump, 50); }
+  else { const pump = () => { const h = ctx.currentTime - t0 + (document.hidden ? 1.6 : .22); for (const S = song.notes; S.length;) { if (sched >= S.length) { if (!song.loop) break; sched = 0; lap++; } const n = S[sched], T = n.t + lap * song.dur; if (T >= h) break; sched++; if (on[n.inst] && T + t0 > ctx.currentTime - .05) band.play(n, Math.max(ctx.currentTime, T + t0)); } }; pump(); timer = setInterval(pump, 50); }
   ui();
 }
 function pause(end) { off = end ? 0 : now(); playing = false; halt(); ui(); }
@@ -553,7 +553,7 @@ function animate(dt, t, w) {
   // The train is scenery: a slow, even sweep (one tooth every four beats, tempo folded into 70..140), eased in and out with playback
   let tempo = song.bpm || 120; while (tempo >= 140) tempo /= 2; while (tempo < 70) tempo *= 2; sweep = lerp(sweep, playing ? 1 : 0, 1 - Math.exp(-dt * 1.6)); trainA += dt * sweep * tempo / 60 / 4 * TAU / MAIN.n * (calm ? .3 : 1); turnTrain(trainA); wheelA.array[0] = w1.a; wheelA.array[1] = w2.a; wheelA.array[2] = w5.a; wheelA.array[3] = w3.a;
   gemA += dt * (calm ? .02 : .06); U.gemRot.value = gem.rotation.y = gemA; hub.intensity *= Math.exp(-dt * 7);
-  U.photon.value = lerp(U.photon.value, 1 + clamp(hub.intensity / 40) * 1.1, 1 - Math.exp(-dt * 16)); sunSway(w); hand.rotation.y = -(A0 + ARC * clamp(t / song.dur));
+  U.photon.value = lerp(U.photon.value, 1 + clamp(hub.intensity / 40) * 1.1, 1 - Math.exp(-dt * 16)); sunSway(w); hand.rotation.y = lerp(hand.rotation.y, -(A0 + ARC * clamp(t / song.dur)), 1 - Math.exp(-dt * 9));      // flies back when a loop starts again
   pulses.forEach((p, i) => { p.r += dt * 34; p.a *= Math.exp(-dt * 1.7); pulseR.array[i] = p.r; pulseA.array[i].set(p.c.r, p.c.g, p.c.b).multiplyScalar(p.r < 80 ? p.a : 0); });
   if ((mote += dt * (playing ? 14 : 7) * FX) > 1) { mote -= 1; const a = lerp(deg(88), deg(184), Math.random()), [x, z] = pol(rnd(3, 30), a); spark(x, rnd(.5, 4), z, rnd(.5), rnd(.1, .6), rnd(.5), rnd(3, 6), Math.random() > .6 ? TINT.bass : TINT.piano, .8, rnd(.06, .16)); }
   animEnsemble(dt, t, w); drawVox(t, dt); U.time.value = w - base; if (qDirty) { PA.needsUpdate = PB.needsUpdate = PC.needsUpdate = true; qDirty = 0; }
@@ -660,7 +660,7 @@ async function load(files) {
 function tempoOf(notes) { const d = notes.filter(n => n.inst === 'drums').map(n => n.t); if (d.length < 16) return 120; let best = 120, bs = -1; for (let b = 80; b <= 190; b++) { const p = 60 / b; let re = 0, im = 0; for (const t of d) { re += Math.cos(t / p * TAU); im += Math.sin(t / p * TAU); } const s = Math.hypot(re, im); if (s > bs) { bs = s; best = b; } } return best; }
 
 /* ───────── loop ───────── */
-prep(); let last = clock(), shown = -1, slow = 0, fr = 0;
+prep(); let last = clock(), lastT = 0, shown = -1, slow = 0, fr = 0;
 if (params.has('test')) window.__w = { setEco, photons, sun, adopt, ENS, fit, gearOutline, train, MAIN, turnTrain, GEM, U, glowN, sun, hub, scene, cam, post, get song() { return song; }, seek, start, pause, now, view, kit, KEY, neck, renderer, load, hit, look, animate, pick, THREE, get band() { return band; }, get ctx() { return ctx; } };
 // While a song is being split the picture steps back: fewer pixels, fewer frames, a quarter of the photons, shadows every fourth frame.
 // A paused dial barely redraws at all, so nearly the whole GPU goes to the splitter.
@@ -670,7 +670,7 @@ function setEco(on) { eco = on; if (on) keepRatio = renderer.getPixelRatio(); re
 renderer.setAnimationLoop(() => {
   if (busy !== eco) setEco(busy);
   if (eco) { const q = performance.now(), lively = playing || clock() - touched < 1.5; if (q - drawn < (lively ? 40 : 700)) return; drawn = q; if (++frames % 4 === 0) sun.shadow.needsUpdate = true; }
-  const w = clock(), raw = w - last, dt = Math.min(.05, raw); last = w; let t = Math.max(0, now() - (playing ? lat() : 0)); if (playing && now() >= song.dur) { pause(true); reset(0); t = 0; }
+  const w = clock(), raw = w - last, dt = Math.min(.05, raw); last = w; let t = now(playing ? lat() : 0); if (playing && !song.loop && now() >= song.dur) { pause(true); reset(0); t = 0; } if (song.loop && t < lastT - song.dur / 2) reset(0); lastT = t;
   if (!params.has('test') && !document.hidden && !busy && ++fr > 90) { slow = raw > .026 ? slow + 1 : Math.max(0, slow - 1); const pr = renderer.getPixelRatio(); if (slow > 50 && pr > .8) { renderer.setPixelRatio(Math.max(.8, pr * .8)); fit(); slow = 0; } }   // keep it smooth on weak GPUs
   look(dt); animate(dt, t, w); post.render();
   const s = t * 4 | 0; if (s !== shown && !drag) { shown = s; $('now').textContent = fmt(t); $('seek').value = t / song.dur * 1000; }

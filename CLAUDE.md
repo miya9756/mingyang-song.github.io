@@ -797,10 +797,14 @@ A folder with an `index.html`, an `animation.js` and a `thumb.webp`, then the pl
 Instruments on concentric rings, struck in time with the song. Written by Claude to Mingyang's idea (2026-12 to
 2027-01), and credited that way in its Help dialog and in `LICENSE`. Full-screen, dark only, its own look.
 
-- **`watch.js`** is the scene and the player, **`engine.js`** the music: `composeCanon()` (the opening piece, written as
-  code), the `Band` that plays notes, the MIDI parser and a rough transcriber. `?song=kit` is the
-  same arrangement with drums and guitars, which the opening one leaves out on purpose (its strings carry the pulse),
-  `?song=band` the earlier full-band version and `?song=midnight` the older demo.
+- **`watch.js`** is the scene and the player, **`engine.js`** the music: the pieces, written as code, the `Band` that plays
+  notes, the MIDI parser and a rough transcriber.
+- **It opens on `composeBox()`: Pachelbel's Canon as a music box, piano and bells only, going round for ever.** No verse or
+  chorus, on purpose, and no drums, guitars or voices. It is a real canon: the bells play the variation the piano has just
+  finished, and the order `abcdedcb` makes the last phrase lead into the first. `?song=ballad`, `kit`, `band` and `midnight`
+  open the earlier pieces.
+- **`loop:true` on a song** makes song time go round while the audio clock runs on. `dur` must be a whole number of beats, and
+  no note may start at or after it.
 - **Notes marked `silent` make no sound**: `inst:'vocals', silent:1` is how the Canon, which has no singer, sends its tune
   round the outer ring. `prep()` leaves them out of the parts list, and a click on that ring then plays a bell.
 - **`sound/` is the sample bank**: one MP3 per instrument and `index.json` rows of

@@ -85,6 +85,32 @@ function composeDemo() {
   return { grid: true, title: 'Before Midnight', sub: 'Original demo · 172 BPM', bpm, dur: 40 * bar + 1.6, notes: N };
 }
 
+/* ───────── Canon in D as a music box: piano and bells, going round for ever, arranged by Claude ─────────
+   A real canon at one turn's distance. The piano plays variation k while the bells play the one it has just finished, and the
+   variations run a b c d e d c b, so the last bell phrase belongs to the first piano phrase and the circle has no seam. */
+function composeBox() {
+  const bpm = 69, beat = 60 / bpm, ch = 2 * beat, turn = 8 * ch, u = ch / 8, N = [];
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, hum = s => (rnd() + rnd()) * s;
+  const names = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, pitch = s => 12 * (+s.at(-1) + 1) + names[s[0]] + (s[1] === '#' ? 1 : 0), H = s => s.split('|').map(c => { const [b, ...v] = c.trim().split(' ').map(pitch); return { b, v }; });
+  const add = (inst, t, d, p, v, x) => N.push({ inst, t: t + hum(inst === 'mallets' ? .004 : .007), d, p, v: v * (.94 + rnd() * .12), g: inst === 'piano' ? 1.9 : 3, ...x });      // g: played softly, but close to the microphone
+  const plain = H('D2 A3 D4 F#4|A1 A3 C#4 E4|B1 A3 D4 F#4|F#1 A3 C#4 E4|G1 B3 D4 G4|F#2 A3 D4 F#4|G1 B3 D4 G4|A1 A3 C#4 E4'), shade = H('B1 A3 D4 F#4|A1 A3 C#4 E4|G1 B3 D4 F#4|F#1 A3 D4 F#4|E2 B3 D4 G4|F#2 A3 D4 F#4|G1 B3 D4 G4|A1 A3 C#4 E4');
+  const V = {
+    a: 'F#5:8 E5:8 D5:8 C#5:8 B4:8 A4:8 B4:8 C#5:8',
+    b: 'D5:8 C#5:8 B4:8 A4:8 G4:8 F#4:8 G4:8 E4:8',
+    c: 'D5:4 F#5:4 A5:4 G5:4 F#5:4 D5:4 F#5:4 E5:4 D5:4 B4:4 D5:4 A5:4 G5:4 B5:4 A5:4 G5:4',
+    d: 'F#5:4 D5:4 E5:4 C#6:4 D6:4 F#6:4 A6:4 A5:4 B5:4 G5:4 A5:4 F#5:4 D5:4 D6:4 D6:6 C#6:2',
+    e: 'D6:2 C#6:2 D6:2 D5:2 C#5:2 A5:2 E5:2 F#5:2 D5:2 D6:2 C#6:2 B5:2 C#6:2 F#6:2 A6:2 B6:2 G6:2 F#6:2 E6:2 G6:2 F#6:2 E6:2 D6:2 C#6:2 B5:2 A5:2 G5:2 F#5:2 E5:2 G5:2 F#5:2 E5:2' };
+  const order = 'abcdedcb', low = { d: -12, e: -12 }, high = { a: 12, b: 12, c: 12 }, soft = { a: 1, b: 1, c: .92, d: .9, e: .8 };      // where each voice sits, and a lighter touch where there are more notes
+  const line = (k, inst, name, up, v, ride) => { let q = 0; for (const s of V[name].split(' ')) { const [n, l] = s.split(':'), len = +l, t = k * turn + q * u; add(inst, t, len * u * (inst === 'piano' ? 1.05 : 1), pitch(n) + up, v * soft[name] * (.94 + .1 * Math.sin(Math.PI * (q % 32 + len / 2) / 32))); if (ride) N.push({ inst: 'vocals', silent: 1, t, d: len * u * .985, p: pitch(n), v: .8 }); q += len; } };
+  [...order].forEach((name, k) => {
+    (k % 2 ? shade : plain).forEach(({ b, v: q }, i) => { const t = k * turn + i * ch; [[0, b < 36 ? b + 12 : b], [2, q[0] - 12 <= b + 12 ? q[1] - 12 : q[0] - 12], [4, q[2] - 12], [6, q[1] - 12]].forEach(([s, p], j) => add('piano', t + s * u, (8 - s) * u * 1.04, p, j ? .27 : .34)); });
+    line(k, 'piano', name, low[name] || 0, .5, true); line(k, 'mallets', order[(k + 7) % 8], high[order[(k + 7) % 8]] || 0, .27);
+  });
+  for (const n of N) if (n.t < .1) n.v *= .84;      // the round must not announce where it starts
+  N.sort((a, c) => a.t - c.t); linkVocals(N);
+  return { grid: true, full: true, loop: true, title: 'Canon in D', sub: 'Pachelbel, arr. Claude', bpm, dur: 8 * turn, notes: N };
+}
+
 /* ───────── Canon in D: ground bass and variations by Johann Pachelbel (d. 1706), arranged as a piano ballad by Claude ─────────
    A night and a dawn. The tune never changes; the harmony under it does. It opens over B minor, for piano alone, and comes
    home to Pachelbel's own ground when the strings arrive. One chord lasts two beats, one turn of the ground eight chords. */
@@ -352,10 +378,10 @@ class Band {
   }
   sampled(n, when) {
     const B = this.bus, v = n.v, k = n.inst, fast = n.d < .2;
-    if (k === 'piano') { const mix = clamp01((v - .42) / .36), vol = .95 * v ** 1.5; for (const [l, g] of [[0, Math.cos(mix * Math.PI / 2)], [1, Math.sin(mix * Math.PI / 2)]]) if (g > .05) this.voice(this.zone('piano', n.p, l), n.p, when, n.d, vol * g, { out: this.keys, rel: .32, att: .0015, lp: 1800 + 15000 * v ** 1.3 }); }
+    if (k === 'piano') { const mix = clamp01((v - .42) / .36), vol = .95 * v ** 1.5 * (n.g || 1); for (const [l, g] of [[0, Math.cos(mix * Math.PI / 2)], [1, Math.sin(mix * Math.PI / 2)]]) if (g > .05) this.voice(this.zone('piano', n.p, l), n.p, when, n.d, vol * g, { out: this.keys, rel: .32, att: .0015, lp: 1800 + 15000 * v ** 1.3 }); }
     else if (k === 'guitar') { const l = v > .6 || n.drive ? 1 : 0; if (n.lead) { const e = this.voice(this.zone('guitar', n.p, 1), n.p, when, n.d, .9 * v, { out: this.lead, rel: .05, off: n.leg ? .012 : 0, att: .004 }); e.connect(this.leadWet); } else if (n.drive) { const z = this.zone('guitar', n.p, 1); this.voice(z, n.p, when, n.d, .5 * v, { out: this.ampL, rel: .06 }); this.voice(z, n.p, when + .013, n.d, .5 * v, { out: this.ampR, rel: .06, cents: 7, off: .004 }); } else this.voice(this.zone('guitar', n.p, l), n.p, when, n.d, 1.15 * v ** 1.3, { out: B.guitar, rel: .25, lp: 2500 + 7000 * v, pan: .32 }); }
     else if (k === 'bass') this.voice(this.zone('bass', n.p), n.p, when, n.d, 1.05 * v ** 1.2, { out: this.low, rel: .09 });
-    else if (k === 'mallets') this.voice(this.zone('glock', n.p), n.p, when, 1e9, 1.5 * v ** 1.1, { out: B.mallets });
+    else if (k === 'mallets') this.voice(this.zone('glock', n.p), n.p, when, 1e9, 1.5 * v ** 1.1 * (n.g || 1), { out: B.mallets });
     else if (k === 'drums') { const name = n.open ? 'open' : n.rim ? 'rim' : n.p; if (name === 'hat' && this.opened) { this.opened.gain.setTargetAtTime(0, when, .02); this.opened = null; } const e = this.voice(this.zone('drums', name, v < .5 && /snare|hat/.test(name) ? 0 : 1, this.rr = (this.rr || 0) + 1), name, when, 1e9, { kick: .86, snare: .82, rim: .5, hat: .46, open: .42, tom1: .62, tom2: .66, floor: .74, crash: .62, ride: .52 }[name] * v ** 1.25, { out: name === 'kick' ? this.boot : this.kit, att: n.roll ? .035 : .0005, lp: name === 'kick' ? 0 : n.roll ? 2200 + 11000 * v : 7000 + 14000 * v }); if (n.open) this.opened = e; }
     else if (k === 'strings') { const low = n.p < 59 || n.cello, sect = n.pad || low; if (sect) this.voice(this.zone(low ? 'cello' : 'vsec', n.p), n.p, when, n.d, (n.cello ? .85 : .5) * v, { out: this.bow, att: n.det ? .03 : n.grow ? n.d * .93 : n.cello ? .07 : n.leg ? .14 : .1, off: n.leg ? .12 : n.det ? .06 : 0, rel: n.rel || (n.det ? .16 : .34), pan: low ? .35 : -.3 }); else this.voice(this.zone('violin', n.p), n.p, when, n.d + (fast ? .01 : .03), 1.05 * v, { out: this.bow, off: fast ? .11 : n.leg ? .07 : 0, att: fast ? .012 : n.leg ? .035 : .03, rel: fast ? .07 : .2, lp: 3200 + 9000 * v, pan: -.16 }); }
     else if (k === 'winds') this.voice(this.zone('flute', n.p), n.p, when, n.d + .02, .9 * v, { out: B.winds, off: n.leg ? .09 : 0, att: n.leg ? .03 : .02, rel: .14 });
@@ -510,5 +536,5 @@ async function analyse(buffer, role) {
 const roleOf = name => { const s = name.toLowerCase(); for (const [k, r] of [['drums', /drum|鼓/], ['bass', /bass|贝斯/], ['guitar', /guitar|吉他/], ['piano', /piano|钢琴/], ['vocals', /vocal|人声/], ['other', /other|其他/]]) if (r.test(s)) return k; return 'mix'; };
 
 const clamp01 = x => Math.min(1, Math.max(0, x));
-window.Engine = { loadBank, bank: BANK, linkVocals, SR, DRUMS, composeDemo, composeCanon, composeCanonBand, Band, parseMidi, analyse, transcribe, roleOf };
+window.Engine = { loadBank, bank: BANK, linkVocals, SR, DRUMS, composeDemo, composeBox, composeCanon, composeCanonBand, Band, parseMidi, analyse, transcribe, roleOf };
 })();
