@@ -818,7 +818,7 @@ Instruments on concentric rings, struck in time with the song. Written by Claude
   `node tools/repeater_local.mjs --models <dir> --open` serves the repo on 127.0.0.1 and switches `split` on in the page it
   sends. `split6.js` is the arithmetic and logic (tests: `node --test tools/repeater_split_test.mjs`), `split6-worker.js`
   the GPU worker and its five CPU helpers.
-  - The model folder holds `bs6_16.onnx`, `bs6_32.onnx`, `notes.onnx` (Basic Pitch), `tags.onnx` (CED-small, int8),
+  - The model folder holds `bs6_16.onnx`, `bs6_32.onnx` (the fallback, in full precision), `notes.onnx` (Basic Pitch), `tags.onnx` (CED-small, int8),
     `ort.mjs` (onnxruntime-web's `ort.webgpu.bundle.min.mjs`) and `ort.wasm` (its `asyncify` build, same version).
   - **The public ONNX export is not used as it comes.** Its attention is written as `Einsum`, which the WebGPU backend runs
     one number at a time; as `Transpose` + `MatMul` the same graph is 2.4 times faster (1.62 s to 0.68 s for 4 s of music on
@@ -826,6 +826,16 @@ Instruments on concentric rings, struck in time with the song. Written by Claude
   - **In the half-precision file the normalisations (`ReduceL2`, `Clip`, `Expand`, `Div`) must stay in full precision.**
     Otherwise real music gives NaN while the exporter's quiet reference input still passes.
   - "other" is the song minus the five named parts, so the six always add up to it.
+- **Other people install the local build with one file**, `tools/repeater_setup.mjs`, offered on `misc/repeater/local/` (linked
+  from the Help dialog). It fetches the player from the published site and each model from its publisher, checks every model
+  against a SHA-256, and keeps everything in one folder. Tests: `node --test tools/repeater_setup_test.mjs`.
+  - **`PLAYER` in it lists the player's files by hand.** A new file under `misc/repeater/` or a new import has to be added; the
+    test catches the first kind.
+  - **`tools/repeater_convert.mjs` makes both splitter files from the public export, in Node alone.** Its output is byte for
+    byte the same everywhere, so the installer pins it: after any change to the converter, compare the result with the old
+    files on real music, then update `SPLITTER`.
+  - Installed copies run whatever is published, so a change to the player reaches people when they run the installer again.
+  - `LICENSE` allows private use of it, and the guide repeats that and says the weights' licence is unclear. Keep both.
 - Recordings and parts play through `lane()`, not the instruments' own channels, which would add a hall, a pan and a level.
 - `?test` exposes `window.__w`; `&lite` makes the scene cheap enough for a software GPU.
 - `assets/repeater_card.jpg` is a still from the page.

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Install Repeater — Mingyang Song</title>
+<link rel="icon" type="image/png" sizes="64x64" href="../../../assets/web_icon.png">
+<link rel="apple-touch-icon" href="../../../assets/web_icon.png">
+<meta name="theme-color" content="#0b0716"><!-- must track --bg -->
+<meta name="description" content="Install Repeater on your own computer, where the graphics card can split any song into vocals, drums, bass, guitar, piano and the rest.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500&family=Jost:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0716;--ink:#f6e6da;--soft:#c9b3bd;--gold:#f0b48c;--line:#f0b48c55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.55 Jost,"Century Gothic",system-ui,sans-serif}
+a{color:var(--gold);text-underline-offset:3px}a:hover{color:#fff}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.top{position:relative;height:clamp(150px,26vw,300px);background:url(../../../assets/repeater_card.jpg) 72% 50%/cover}
+.top::after{content:"";position:absolute;inset:0;background:linear-gradient(#0b071600 45%,var(--bg))}
+.back{position:absolute;z-index:1;left:20px;top:20px;height:44px;padding:0 16px;display:flex;align-items:center;gap:7px;font-size:16px;color:var(--ink);text-decoration:none;background:#0e081ce0;border:1px solid var(--line);border-radius:3px}.back:hover{border-color:var(--gold)}
+main{max-width:700px;margin:0 auto;padding:8px 24px 72px}
+h1,h2{font-family:"Bodoni Moda",Didot,"Bodoni 72",serif;font-weight:500;text-wrap:balance}
+h1{margin:0 0 16px;font-size:clamp(36px,6.4vw,54px);line-height:1.08}
+h2{margin:56px 0 12px;font-size:30px;line-height:1.15}
+p,li{text-wrap:pretty}p{margin:0 0 14px}ul{margin:0;padding-left:20px}li{margin:0 0 8px}li::marker{color:var(--gold)}
+ol{margin:0;padding:0;list-style:none;counter-reset:s}
+ol>li{position:relative;counter-increment:s;margin:0;padding:18px 0 18px 52px;border-top:1px solid var(--line)}ol>li:last-child{border-bottom:1px solid var(--line)}
+ol>li::before{content:counter(s);position:absolute;left:2px;top:13px;font:500 30px/1.2 "Bodoni Moda",Didot,serif;color:var(--gold)}
+li p:last-child{margin-bottom:0}
+.go{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;font-weight:500;color:#1b0f22;text-decoration:none;background:linear-gradient(145deg,#ffe2c9,#e59c78 60%,#d58a78);border-radius:3px}.go:hover{color:#1b0f22;background:#ffe9d6}
+code{font:400 .88em/1.5 ui-monospace,Consolas,Menlo,monospace}
+.cmd{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding-left:16px;background:#140c26;border:1px solid var(--line);border-radius:3px}.cmd code{flex:1;padding:12px 0;overflow-x:auto;white-space:nowrap}
+.cmd button{flex:none;min-width:84px;height:46px;font:500 16px Jost,system-ui,sans-serif;color:var(--gold);background:none;border:0;border-left:1px solid var(--line);cursor:pointer}.cmd button:hover{color:#fff}
+b{font-weight:500;color:#fff}
+footer{max-width:700px;margin:0 auto;padding:0 24px 48px;font-size:15px;color:var(--soft)}
+@media(max-width:480px){ol>li{padding-left:40px}}
+</style>
+</head>
+<body>
+<div class="top"><a class="back" href="../"><span aria-hidden="true">&larr;</span> Repeater</a></div>
+<main>
+<h1>Repeater on your own&nbsp;computer</h1>
+<p>Installed on your computer, Repeater splits any song into vocals, drums, bass, guitar, piano and the rest. Each part moves its own instrument, and you can mute it.</p>
+
+<h2>What you need</h2>
+<ul>
+<li>A computer with its own graphics card. It has been tested on one: a Windows 11 laptop with an RTX 3070 Ti and 8&nbsp;GB of graphics memory. Other cards, Mac and Linux are untested.</li>
+<li>Chrome or Edge.</li>
+<li>1.2&nbsp;GB of free space to install. It keeps about 0.8&nbsp;GB.</li>
+</ul>
+
+<h2>Install</h2>
+<ol>
+<li><p>Install <a href="https://nodejs.org/en/download">Node.js</a>, version 20 or newer.</p></li>
+<li><p>Download the installer and put it where Repeater should live. Any drive will do.</p><p><a class="go" href="../../../tools/repeater_setup.mjs" download>Download the installer</a></p></li>
+<li><p>Open a terminal in that folder. On Windows, right-click an empty spot in it and choose <b>Open in Terminal</b>. Then run:</p>
+<div class="cmd"><code id="cmd">node repeater_setup.mjs</code><button id="copy" type="button">Copy</button></div>
+<p>It downloads about 420&nbsp;MB. If the connection drops, run it again and it carries on.</p></li>
+<li><p>Open the new <b>Repeater</b> folder and start <code>start.cmd</code>. On a Mac it is <code>start.command</code>, on Linux <code>start.sh</code>.</p></li>
+</ol>
+
+<h2>Play a song</h2>
+<p>Drop a song on the window. It plays at once from a quick listen. When your graphics card has finished, the full version takes over mid-song. On the test laptop a song of four and a half minutes took 75&nbsp;seconds.</p>
+<p>Vocals, drums, bass, guitar and piano each get a track of their own. Everything else shares one, so the notes shown for strings, winds and bells are a rough guess.</p>
+<p>Songs must be between 6&nbsp;seconds and 13&nbsp;minutes long. If a song cannot be split, the page says why and plays the rough version.</p>
+<p>To stop, close the browser window and the terminal window.</p>
+
+<h2>Your files</h2>
+<p>Songs stay on your computer and are never uploaded. The player, the models and the browser&rsquo;s cache are all inside the Repeater folder. Delete the folder to remove everything, or run the installer again to update the player.</p>
+
+<h2>The models</h2>
+<p>The installer fetches each model from its publisher. None is stored on this site.</p>
+<ul>
+<li>The splitter is BS-RoFormer-SW, in <a href="https://huggingface.co/elicwhite/bs-roformer-sw-6stem-onnx">an export by elicwhite</a>. The export is labelled MIT for its code, but no clear licence for the trained weights could be found. Use it privately, do not pass it on, and decide for yourself whether that is enough for you.</li>
+<li>Notes are found by <a href="https://github.com/spotify/basic-pitch">Basic Pitch</a> by Spotify (Apache&nbsp;2.0).</li>
+<li>Instruments are recognised by <a href="https://github.com/RicherMans/CED">CED</a> (Apache&nbsp;2.0), exported by <a href="https://huggingface.co/k2-fsa/sherpa-onnx-ced-small-audio-tagging-2024-04-19">k2-fsa</a>.</li>
+<li>They run on <a href="https://onnxruntime.ai/">ONNX Runtime</a> by Microsoft (MIT).</li>
+</ul>
+</main>
+<footer>You may install and run Repeater for your own private use. &copy; 2027 Mingyang Song &middot; All other rights reserved. Third-party code, recordings and models remain under their own licences.</footer>
+<script>
+document.getElementById('copy').onclick = async e => { const b = e.target, c = document.getElementById('cmd'); try { await navigator.clipboard.writeText(c.textContent); b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1600); } catch { getSelection().selectAllChildren(c); } };
+</script>
+</body>
+</html>

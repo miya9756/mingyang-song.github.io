@@ -35,7 +35,7 @@ PAGES = ["index.html", "projects/smv/index.html", "projects/spdef/index.html",
          "misc/index.html", "misc/museum/index.html",
          "misc/museum/room/index.html", "misc/museum/room/lilies/index.html",
          "misc/museum/room/madoka/index.html",
-         "misc/repeater/index.html"]
+         "misc/repeater/index.html", "misc/repeater/local/index.html"]
 # JS modules are scanned for asset refs too — the ~31 MB vendor/ wasm is reached from
 # decode_motion.js, not from any page, so a page-only sweep would miss it entirely.
 MODULES = ["projects/smv/decode.js", "projects/smv/decode_motion.js",

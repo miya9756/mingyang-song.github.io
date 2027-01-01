@@ -40,6 +40,8 @@ in them.
       All rights reserved. The reservation above covers the drawing, not the characters.
 
   misc/repeater/ (Repeater, the music player)
+      May be installed with tools/repeater_setup.mjs and run for your own private use. It may not
+      be redistributed. The models the installer fetches are not part of this repository.
       player code and the arrangement of Pachelbel's Canon written by Claude (Anthropic), to
       Mingyang Song's idea and direction.
       misc/repeater/bloom.js is three.js's BloomNode, MIT. https://threejs.org/

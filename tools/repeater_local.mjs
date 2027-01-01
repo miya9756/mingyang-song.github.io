@@ -15,7 +15,7 @@ import { spawn } from 'node:child_process';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i < 0 ? def : process.argv[i + 1]; };
 const SITE = resolve(fileURLToPath(new URL('..', import.meta.url))), MODELS = resolve(arg('models', join(SITE, '..', 'models'))), PORT = +arg('port', 8791);
-const PAGE = '/misc/repeater/', OFF = 'window.REPEATER={split:false}', ON = "window.REPEATER={split:true,models:'/local/models/'}";
+const HOME = 'https://miya9756.github.io/mingyang-song.github.io/', PAGE = '/misc/repeater/', OFF = 'window.REPEATER={split:false}', ON = "window.REPEATER={split:true,models:'/local/models/'}";
 const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 
 // a URL path inside `base`, or null when it points anywhere else
@@ -32,13 +32,13 @@ const server = createServer(async (req, res) => {
     if (!file || /[\\/]\.git([\\/]|$)/.test(file)) return no(403, 'no');
     if ((await stat(file)).isDirectory()) { if (!path.endsWith('/')) { res.writeHead(302, { location: path + '/' }); return res.end(); } file = join(file, 'index.html'); }
     const head = { 'content-type': TYPE[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store', 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'credentialless', 'cross-origin-resource-policy': 'same-origin' };      // isolation gives the small models several CPU threads
-    if (path === PAGE || path === PAGE + 'index.html') { const html = await readFile(file, 'utf8'); if (!html.includes(OFF)) return no(500, `misc/repeater/index.html no longer contains "${OFF}"`); res.writeHead(200, head); return res.end(html.replace(OFF, ON)); }
+    if (path === PAGE || path === PAGE + 'index.html') { const html = await readFile(file, 'utf8'); if (!html.includes(OFF)) return no(500, `misc/repeater/index.html no longer contains "${OFF}"`); res.writeHead(200, head); return res.end(existsSync(join(SITE, 'index.html')) ? html.replace(OFF, ON) : html.replace(OFF, ON).replaceAll('href="../../"', `href="${HOME}"`)); }      // an installed copy has the player alone, without the rest of the site
     res.writeHead(200, { ...head, 'content-length': (await stat(file)).size }); if (req.method === 'HEAD') return res.end(); createReadStream(file).on('error', () => res.destroy()).pipe(res);
   } catch (e) { no(e.code === 'ENOENT' ? 404 : 500, e.code === 'ENOENT' ? 'not found' : 'error'); }
 });
 
 function open(url) {
-  const roots = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].filter(Boolean), exe = ['Google/Chrome/Application/chrome.exe', 'Microsoft/Edge/Application/msedge.exe'].flatMap(p => roots.map(r => join(r, p))).find(existsSync), profile = resolve(arg('profile', join(MODELS, '..', 'browser')));
+  const roots = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].filter(Boolean), exe = [...['Google/Chrome/Application/chrome.exe', 'Microsoft/Edge/Application/msedge.exe'].flatMap(p => roots.map(r => join(r, p))), ...['Google Chrome', 'Microsoft Edge'].map(n => `/Applications/${n}.app/Contents/MacOS/${n}`), ...['google-chrome', 'google-chrome-stable', 'chromium', 'microsoft-edge'].map(n => '/usr/bin/' + n)].find(existsSync), profile = resolve(arg('profile', join(MODELS, '..', 'browser')));
   if (!exe) return console.log(`No Chrome or Edge found. Open ${url} yourself.`);
   spawn(exe, [`--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--force-high-performance-gpu', url], { detached: true, stdio: 'ignore' }).unref();
 }
