@@ -88,7 +88,7 @@ function composeDemo() {
 /* ───────── Canon in D: ground bass and variations by Johann Pachelbel (d. 1706), arranged as a piano ballad by Claude ─────────
    A night and a dawn. The tune never changes; the harmony under it does. It opens over B minor, for piano alone, and comes
    home to Pachelbel's own ground when the strings arrive. One chord lasts two beats, one turn of the ground eight chords. */
-function composeCanon() {
+function composeCanon({ kit = false } = {}) {      // kit: with drums and guitars, ?song=kit
   const bpm = 72, beat = 60 / bpm, ch = 2 * beat, turn = 8 * ch, u = ch / 8, N = [];
   let seed = 23; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, hum = s => (rnd() + rnd() - 1) * s;
   const names = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, pitch = s => 12 * (+s.at(-1) + 1) + names[s[0]] + (s[1] === '#' ? 1 : 0), P = s => s.split(' ').map(pitch);
@@ -113,10 +113,12 @@ function composeCanon() {
   const chords = (k, h, key, v) => each(k, h, (t, { b: r, v: q }) => { for (const s of [0, 4]) { [q[2], q[0] + 12, q[1] + 12].forEach((p, j) => add('piano', t + s * u + j * .006, 3.9 * u, p + key, v * (s ? .78 : 1) * (j === 2 ? 1 : .85))); add('piano', t + s * u, 4 * u, r + 12 + key, v * (s ? .6 : .9)); } add('piano', t, ch, r + key, v); });
   const strings = (k, h, key, v, o = {}) => each(k, h, (t, { b: r, v: q }, i) => { const g = v * (o.grow ? .62 + .5 * i / 7 : 1); add('strings', t, ch * 1.04, r + key + (r < 36 ? 12 : 0) + 12 * (r < 30), g, { pad: 1, leg: i > (o.a || 0) }); if (!o.low) for (const p of o.high ? [q[0] + 12, q[1] + 12] : [q[1], q[2]]) add('strings', t, ch * 1.04, p + key, g * .86, { pad: 1, leg: i > (o.a || 0) }); }, o.a, o.b);
   const bass = (k, h, key, v, walk) => each(k, h, (t, { b: r, v: q }) => { let p = r + key; if (p < 28) p += 12; if (!walk) return add('bass', t, ch * .97, p, v); add('bass', t, 5.7 * u, p, v); add('bass', t + 6 * u, 1.8 * u, p + 12 > 50 ? p : p + 12, v * .7); });
-  const arp = (k, h, key, v) => each(k, h, (t, { v: q }) => [[0, q[0] - 12], [2, q[1]], [3, q[2]], [4, q[0]], [6, q[1]], [7, q[2]]].forEach(([s, p]) => add('guitar', t + s * u, (8 - s) * u * .95, p + key, v * (s ? .78 : 1))));
-  const swell = (k, h, key, v) => each(k, h, (t, { b: r, v: q }) => { let p = r + key; while (p < 40) p += 12; for (const x of [0, 7, 12]) if (x !== 7 || q.some(y => (y - r - 7) % 12 === 0)) add('guitar', t, ch * .98, p + x, v, { drive: 1, wide: 1 }); });
+  const arp = (k, h, key, v) => kit && each(k, h, (t, { v: q }) => [[0, q[0] - 12], [2, q[1]], [3, q[2]], [4, q[0]], [6, q[1]], [7, q[2]]].forEach(([s, p]) => add('guitar', t + s * u, (8 - s) * u * .95, p + key, v * (s ? .78 : 1))));
+  const swell = (k, h, key, v) => kit && each(k, h, (t, { b: r, v: q }) => { let p = r + key; while (p < 40) p += 12; for (const x of [0, 7, 12]) if (x !== 7 || q.some(y => (y - r - 7) % 12 === 0)) add('guitar', t, ch * .98, p + x, v, { drive: 1, wide: 1 }); });
+  // without a drummer the inner strings keep the pulse: short bows in eighths, leaning on the beat
+  const pulse = (k, h, key, v, o = {}) => !kit && each(k, h, (t, { v: q }, i) => { for (let s = 0; s < 8; s += 2) for (const p of [q[0], q[1]]) add('strings', t + s * u, 1.5 * u, p + key, v * (s === 0 ? 1.15 : s === 4 ? 1 : .74) * (o.grow ? .5 + .6 * (i + s / 8) / 8 : 1), { pad: 1, det: 1 }); });
   const bell = (k, key, v, L) => L.forEach(([q, n]) => add('mallets', k * turn + q * u, .5, pitch(n) + key, v));
-  const D = (t, p, v, x) => N.push({ inst: 'drums', t: Math.max(0, t + hum(.006)), d: .1, p, v: Math.min(1, v * (.9 + rnd() * .2)), ...x }), L = { X: 1, x: .78, o: .5, '-': .28 };
+  const D = (t, p, v, x) => kit && N.push({ inst: 'drums', t: Math.max(0, t + hum(.006)), d: .1, p, v: Math.min(1, v * (.9 + rnd() * .2)), ...x }), L = { X: 1, x: .78, o: .5, '-': .28 };
   const bar = (k, b, p, s, v = 1, x) => [...s.replace(/ /g, '')].forEach((c, i) => L[c] && D(k * turn + b * 2 * ch + i * u, p, L[c] * v, x)), bars = (k, p, s, v, a = 0, b = 4, x) => { for (let i = a; i < b; i++) bar(k, i, p, s, v, x); };
   const ride = { ride: 1 }, flute = { kind: 'flute' };
   // seams: what is ending rings on, and what is coming reaches back. s is counted in sixteenths from the start of turn k, so a negative s is the end of the turn before
@@ -136,10 +138,10 @@ function composeCanon() {
   lead(3, 'strings', 'A4 C#5 E5', .34, { step: 2 }); roll(4, -8, .2);
   // the clouds come back once more, and the pulse starts under them
   flow(4, paling, 0, .58); arp(4, paling, 0, .48); bass(4, paling, 0, .6, 1); strings(4, paling, 0, .36, { grow: 1 }); line(4, 'strings', 'c', 0, .58, { ...ride, grow: .2 }); line(4, 'winds', 'a', 12, .4, { x: flute });
-  bars(4, 'kick', 'x... .... ..o. ....', .6); bars(4, 'snare', '.... x... .... x...', .55, 0, 3, { rim: 1 }); bars(4, 'hat', 'o.-. o.-. o.-. o.-.', .62); bar(4, 3, 'snare', '.... x... --oo xxXX', .66); bar(4, 3, 'floor', '.... .... ..o. x.xx', .62);
+  pulse(4, paling, 0, .3, { grow: 1 }); bars(4, 'kick', 'x... .... ..o. ....', .6); bars(4, 'snare', '.... x... .... x...', .55, 0, 3, { rim: 1 }); bars(4, 'hat', 'o.-. o.-. o.-. o.-.', .62); bar(4, 3, 'snare', '.... x... --oo xxXX', .66); bar(4, 3, 'floor', '.... .... ..o. x.xx', .62);
   lead(5, 'piano', 'A4 B4 C#5 D5 E5 F#5 G5 A5', .48, { octave: -12 }); rise(5, -8, 7.2, 'A3 E4 C#5', .26); roll(5, -12, .27);
   // sunrise
-  const held = [...dawn.slice(0, 7), ...H('A1 A3 D4 E4')], chorus = (k, key, v, h = dawn) => { bass(k, h, key, .8 * v, 1); swell(k, h, key, .34 * v); strings(k, h, key, .42 * v); bars(k, 'kick', 'X... ..x. ..X. ....', .86 * v); bars(k, 'snare', '.... X... .... X..-', .8 * v, 0, 3); bars(k, 'hat', 'x.o. x.o. x.o. x.o.', .74 * v); D(k * turn, 'crash', .86 * v); D(k * turn + 4 * ch, 'crash', .6 * v); };
+  const held = [...dawn.slice(0, 7), ...H('A1 A3 D4 E4')], chorus = (k, key, v, h = dawn) => { bass(k, h, key, .8 * v, 1); swell(k, h, key, .34 * v); strings(k, h, key, .42 * v); pulse(k, h, key, .36 * v); bars(k, 'kick', 'X... ..x. ..X. ....', .86 * v); bars(k, 'snare', '.... X... .... X..-', .8 * v, 0, 3); bars(k, 'hat', 'x.o. x.o. x.o. x.o.', .74 * v); D(k * turn, 'crash', .86 * v); D(k * turn + 4 * ch, 'crash', .6 * v); };
   chorus(5, 0, 1); flow(5, dawn, 0, .62, { deep: 1 }); line(5, 'strings', 'a', 12, .7, ride); line(5, 'strings', 'a', 0, .5, { x: { pad: 1 } }); line(5, 'piano', 'a', 0, .84, { octave: 12 }); line(5, 'strings', 'b', -12, .5, { x: { cello: 1 } }); bar(5, 3, 'snare', '.... X... .... X.oo', .8);
   chorus(6, 0, 1.03, held); chords(6, held, 0, .64); line(6, 'strings', 'd', 0, .84, ride); line(6, 'strings', 'a', 0, .52, { x: { pad: 1 }, to: 56 }); line(6, 'winds', 'c', 12, .42, { x: flute, top: 93 }); bar(6, 3, 'snare', '.... X... .... ....', .8); D(7 * turn - 2 * u, 'hat', .4, { open: 1 });
   lead(6, 'strings', 'B4 C#5 D5 E5', .46); roll(6, -4, .3);
@@ -158,7 +160,7 @@ function composeCanon() {
   const step = .02, W = [0]; for (let i = 1; i * step < 11 * turn + 12; i++) W.push(W[i - 1] + step / pace((i - .5) * step)); const warp = t => { const q = t / step, i = Math.min(W.length - 2, Math.floor(q)); return W[i] + (W[i + 1] - W[i]) * (q - i); };
   for (const n of N) { const e = warp(n.t + n.d); n.t = warp(n.t); n.d = e - n.t; } const beats = []; for (let t = 0; t < 11 * turn + 6; t += beat) beats.push(warp(t));
   N.sort((a, c) => a.t - c.t); linkVocals(N);
-  return { grid: false, title: 'Canon in D', sub: 'Pachelbel, arr. Claude', bpm, beats, dur: warp(11 * turn) + 11, notes: N };
+  return { grid: false, full: true, title: 'Canon in D', sub: 'Pachelbel, arr. Claude', bpm, beats, dur: warp(11 * turn) + 11, notes: N };
 }
 
 /* ───────── the same piece for a full band: ?song=band ─────────
@@ -355,7 +357,7 @@ class Band {
     else if (k === 'bass') this.voice(this.zone('bass', n.p), n.p, when, n.d, 1.05 * v ** 1.2, { out: this.low, rel: .09 });
     else if (k === 'mallets') this.voice(this.zone('glock', n.p), n.p, when, 1e9, 1.5 * v ** 1.1, { out: B.mallets });
     else if (k === 'drums') { const name = n.open ? 'open' : n.rim ? 'rim' : n.p; if (name === 'hat' && this.opened) { this.opened.gain.setTargetAtTime(0, when, .02); this.opened = null; } const e = this.voice(this.zone('drums', name, v < .5 && /snare|hat/.test(name) ? 0 : 1, this.rr = (this.rr || 0) + 1), name, when, 1e9, { kick: .86, snare: .82, rim: .5, hat: .46, open: .42, tom1: .62, tom2: .66, floor: .74, crash: .62, ride: .52 }[name] * v ** 1.25, { out: name === 'kick' ? this.boot : this.kit, att: n.roll ? .035 : .0005, lp: name === 'kick' ? 0 : n.roll ? 2200 + 11000 * v : 7000 + 14000 * v }); if (n.open) this.opened = e; }
-    else if (k === 'strings') { const low = n.p < 59 || n.cello, sect = n.pad || low; if (sect) this.voice(this.zone(low ? 'cello' : 'vsec', n.p), n.p, when, n.d, (n.cello ? .85 : .5) * v, { out: this.bow, att: n.grow ? n.d * .93 : n.cello ? .07 : n.leg ? .14 : .1, off: n.leg ? .12 : 0, rel: n.rel || .34, pan: low ? .35 : -.3 }); else this.voice(this.zone('violin', n.p), n.p, when, n.d + (fast ? .01 : .03), 1.05 * v, { out: this.bow, off: fast ? .11 : n.leg ? .07 : 0, att: fast ? .012 : n.leg ? .035 : .03, rel: fast ? .07 : .2, lp: 3200 + 9000 * v, pan: -.16 }); }
+    else if (k === 'strings') { const low = n.p < 59 || n.cello, sect = n.pad || low; if (sect) this.voice(this.zone(low ? 'cello' : 'vsec', n.p), n.p, when, n.d, (n.cello ? .85 : .5) * v, { out: this.bow, att: n.det ? .03 : n.grow ? n.d * .93 : n.cello ? .07 : n.leg ? .14 : .1, off: n.leg ? .12 : n.det ? .06 : 0, rel: n.rel || (n.det ? .16 : .34), pan: low ? .35 : -.3 }); else this.voice(this.zone('violin', n.p), n.p, when, n.d + (fast ? .01 : .03), 1.05 * v, { out: this.bow, off: fast ? .11 : n.leg ? .07 : 0, att: fast ? .012 : n.leg ? .035 : .03, rel: fast ? .07 : .2, lp: 3200 + 9000 * v, pan: -.16 }); }
     else if (k === 'winds') this.voice(this.zone('flute', n.p), n.p, when, n.d + .02, .9 * v, { out: B.winds, off: n.leg ? .09 : 0, att: n.leg ? .03 : .02, rel: .14 });
     else if (k === 'vocals') { const o = { out: this.vox, off: n.leg || n.from ? .1 : 0, att: n.d < .25 ? .03 : .09, rel: .3 }; this.voice(this.zone('choir', n.p), n.p, when, n.d, .62 * v, o); if (n.p > 62) this.voice(this.zone('choir', n.p - 12), n.p - 12, when, n.d, .4 * v, { ...o, cents: 4 }); }
   }
