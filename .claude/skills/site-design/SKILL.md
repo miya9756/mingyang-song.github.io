@@ -81,8 +81,9 @@ content-sized right column; it is the first thing to break them.
 - `.card` - opaque `--surface`, hairline, square, near-flat shadow. The only raised thing on the paper.
 - `.band` (`.banner` / `.split`, chosen by the teaser's shape) - one project, and the whole card is
   one target.
-- `.group` - several projects under one numeral. The card is not a link; each `.grow` row is. Grouping
-  is done by the numeral column staying empty and by hairlines that never cross it. No nested boxes.
+- `.group` - several projects under one numeral, or the notes of one year under the year. The card is not a
+  link; each `.grow` row is. Grouping is done by the numeral column staying empty and by hairlines that never
+  cross it. No nested boxes.
 - `.art` - picture edge to edge with its own light-on-dark text on a scrim.
 
 **The whole tile is the click target.** A project card (`.band`, `.grow`) is a `<div>` whose title holds
@@ -165,6 +166,8 @@ which holds the palette and what only that page has.
 - Equations are the one serif: Grain's `--math`, a system stack, not a webfont.
 - **Panels inside iframes are not part of this.** Nor is any script: this is a stylesheet and markup.
 - Section order: work, citation, datasets, footer.
+- **Notes (`notes/`) link this stylesheet too, with the homepage's palette in both themes** and its switch: the
+  one exception to a palette of one's own. Text there is 33em wide, about 65 characters.
 
 ## Viewer
 

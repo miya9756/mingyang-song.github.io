@@ -11,7 +11,7 @@ no build step, no bundler, no npm**. The only "build" is regenerating
 The landing page is `index.html` at the root, and it links four project pages:
 `projects/smv/` (SmoothMotionVectors), `projects/spdef/` (Spline Deformation Field),
 `projects/grain/` (PGNM, the noise playground) and `projects/tempformer/` (the sliding-block
-machine).
+machine). Articles are under `notes/` (see its section below).
 
 **The four project pages stand on the homepage's grid** (since 2026-12-30): same columns, square corners,
 Inter, and the homepage's numeral in the margin. `projects/project.css` is the shared half, linked before each
@@ -51,12 +51,13 @@ of the card opens the project. SmoothMotionVectors, SpDef and TempFormer have no
 cannot hold another, so a project card is a `<div>`: the link is the title, `a.cover`, whose `::before` is
 laid over the whole card, and `.code` sits above it.
 
-**The landing page has a light/dark switch, `#mode`, top right of the masthead** (since 2026-12-29). It is
-the only themed page here, so it is the only one with a switch, and the choice does not follow a visitor
-into the project pages. The page still follows the system until it is pressed; pressing back to the
-system's own theme forgets the choice (`localStorage`, key `mingyang-song.theme`). The script at the end of
-`<head>` rewrites the stylesheet's own `prefers-color-scheme` queries to `all` / `not all`, so there is
-still exactly one light and one dark definition per token. **It only finds a plain
+**The landing page has a light/dark switch, `#mode`, top right of the masthead** (since 2026-12-29). It and
+the notes are the only themed pages here, so only they have a switch. The choice follows a visitor into a
+note, which carries a copy of the script, and not into the project pages. The page still follows the system
+until it is pressed; pressing back to the system's own theme forgets the choice (`localStorage`, key
+`mingyang-song.theme`). The script at the end of `<head>` rewrites the stylesheet's own
+`prefers-color-scheme` queries to `all` / `not all`, so there is still exactly one light and one dark
+definition per token. **It only finds a plain
 `@media(prefers-color-scheme:light|dark)`**: never write that query combined with another condition, nest
 the two. Checked by comparing a pressed page with one whose system theme is that one: pixel-identical.
 
@@ -2145,6 +2146,36 @@ quantises badly and encodes cheaply (103 KB, in family with
 ```bash
 ffmpeg -y -i <master>.png -vf "scale=690:920:flags=lanczos" -q:v 2 assets/tempformer_teaser.jpg
 ```
+
+## `notes/`: articles (since 2027-01-02)
+
+Between *Selected Projects* and *Elsewhere* the landing page has **Notes**: one `.group` card whose numeral is
+the year, one `.grow` row per article. A note is not a project, so it takes no project number.
+
+`notes/four-agents/` is the first: *Four agents, one idea, two blind spots*. **Claude wrote it, and the page has
+to say so at the top**: in the subtitle, the byline and `<meta name="author">`, and on the landing page's card.
+The words are Claude's too: change what is around the text, and ask before changing the text.
+
+- **Layout is `projects/project.css`, the palette is the homepage's**, in both themes: a note is the homepage
+  talking. The theme script is a copy of the homepage's and shares its `localStorage` key; change both together.
+- **Figure 1 is an SVG without a `viewBox`.** Its coordinates are percentages, so it relays itself at any width
+  and its type stays at 13px. The reading line takes its numbers from the table under the figure, so a changed
+  number has to change in the table and in the `<line>`s.
+- **Figure 2 is a small game, `play.js` on `cloth.bin`**, and under it, in a `<details>`, four drawings 320 units
+  wide. The page is served with the drawings open and the game hidden; the script swaps the two, and swaps back if
+  WebGL, `DecompressionStream` or the file is missing. Nothing in the game is precomputed: the guesses, the bits and
+  the totals come from the table in the browser. The file loads when the figure is within 900 px, and the animation
+  runs only while the figure is on screen; reduced motion starts it paused.
+- Figure colours are four fixed identities, `--a` to `--d`, checked for colour blindness on `--surface` in both
+  themes. In light, three of them are under 3:1, so each mark also carries its letter or number.
+- **Where the numbers come from.** Figure 1: `total.percent` of every scored version in the four sessions' trial
+  logs (round E2 in the `ROADMAP.md` of `miya9756/trajectory-encoder-agent`; its `s1 s2 e1 e2` are sessions 1 to
+  4 here). Figure 2: that repo's `archives/cloth-garment-22.trc`, point 563, number 13 counted from 0, read by
+  the same code as the lower half of the paper's method figure (`paper/make_method_figure.py`). The game's
+  table is the same file's, made by `tools/bake_notes_cloth.py`. The cloth is from the ClothTransformer dataset, CC BY 4.0, credited in the caption and in `LICENSE`.
+
+**A second note**: copy the folder, add a `.grow` above the first one (a new `.group` for a new year), and add
+the page to `PAGES` in `verify.py`.
 
 ## Git LFS (read before touching scenes)
 
